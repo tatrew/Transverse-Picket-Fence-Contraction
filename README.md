@@ -2,7 +2,7 @@
 
 [![Lean 4 Verification](https://github.com/tatrew/Transverse-Picket-Fence-Contraction/actions/workflows/lean.yml/badge.svg)](https://github.com/tatrew/Transverse-Picket-Fence-Contraction/actions/workflows/lean.yml)
 
-**Author:** Elmir Salikhzyanov
+**Author:** Elmir Salikhzyanov — QAIRU (Qazaq AI Research University)
 
 Companion LaTeX manuscript and complete **Lean 4 (`v4.37.0-rc1`) + Mathlib4** formalization for:
 
