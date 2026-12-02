@@ -35,12 +35,12 @@ Lacunary Polar Weierstrass Curves and Warped Logarithmic Spirals}
 \begin{document}
 
 \begin{abstract}
-Toeplitz's inscribed square problem \cite{Toeplitz1911} asks whether every continuous Jordan curve in the plane contains the four vertices of a non-degenerate square. Following recent breakthroughs resolving the conjecture for all rectifiable curves (Asano--Ike \cite{AsanoIke2024}) and all Jordan curves of finite $p$-variation for $1 \le p < 2$ (Li--Pan \cite{LiPan2026}), the remaining open frontier consists of asymmetric zero-area curves of infinite $p$-variation for all $p < 2$.
+Toeplitz's inscribed square problem \cite{Toeplitz1911} asks whether every continuous Jordan curve in the plane contains the four vertices of a non-degenerate square. Recent breakthroughs via microlocal sheaf theory and Young integration have resolved the problem for all rectifiable curves and all Jordan curves admitting a continuous Legendrian lift (Asano--Ike \cite[Theorem~1.1]{AsanoIke2024}), as well as all Jordan curves of finite $p$-variation for $1 \le p < 2$ (Li--Pan \cite{LiPan2026}).
 
-We present a unified, elementary perturbation method---the \emph{transverse picket-fence contraction}---based on a single Banach fixed-point lemma on $(\R^2)^4$ and an explicit trigonometric formula for the $4\times 4$ square Jacobian. We first observe a fundamental symmetry obstruction: for purely radial or purely concentric circle foliations ($\Phi = \id$), the corresponding $4\times 4$ Jacobian vanishes identically on every square in $\R^2$ due to homothety and rotation invariance, whereas a nonlinear diffeomorphism $\Phi$ breaks both symmetries and creates transverse intersections. Applying this mechanism yields rigorous, unconditional proofs of the existence of non-degenerate inscribed squares for two explicit families of asymmetric zero-area Jordan curves with infinite $p$-variation for all $p > 0$:
-(1) strongly lacunary polar Super-Weierstrass curves warped by a global nonlinear $C^\infty$ shear diffeomorphism, via a Cauchy sequence of shrinking jumps $O(\omega_N^{-1})$; and
-(2) Jordan curves containing a warped logarithmic spiral arm $r = 1/\ln(\theta+3)$, via a single-step contraction near the origin yielding infinitely many pairwise distinct squares.
-Proposition~\ref{prop:det}, Lemma~\ref{lem:contraction}, Theorem~\ref{thm:boss1}, Theorem~\ref{thm:boss2}~(Case~B), and both the geometric and measure-theoretic assertions (Jordan/spiral embedding, Matschke annulus violation, planar Lebesgue measure~$0$, infinite $p$-variation for all $p > 0$) and the unconditional inscribed-square assertions of Corollaries~\ref{cor:boss1} and~\ref{cor:boss2} have been formally verified in Lean~4 with Mathlib4 without \texttt{sorry} (only Case~A of Theorem~\ref{thm:boss2} is proved purely analytically in the text).
+We present a unified, elementary perturbation method---the \emph{transverse picket-fence contraction}---based on a single Banach fixed-point lemma on $(\R^2)^4$ and an explicit trigonometric formula for the $4\times 4$ square Jacobian. We first observe a fundamental symmetry obstruction: for purely radial or purely concentric circle foliations ($\Phi = \id$), the $4\times 4$ Jacobian vanishes identically on every square in $\R^2$ due to homothety and rotation invariance, whereas a nonlinear diffeomorphism $\Phi$ breaks both symmetries and creates transverse intersections. Applying this mechanism yields unconditional proofs of non-degenerate inscribed squares for two explicit families of asymmetric zero-area Jordan curves of infinite $p$-variation for every $p > 0$ (both outside \cite{LiPan2026}):
+(1) strongly lacunary polar Super-Weierstrass curves warped by a global quartic shear diffeomorphism, violating Matschke's $1+\sqrt{2}$ annulus bound for every interior center; while warped polar curves still admit a continuous Legendrian lift in the sense of \cite[Theorem~1.1]{AsanoIke2024}, our method gives an elementary, constructive Cauchy sequence of squares $Q^{(N)} \to Q^{(\infty)}$ with rate $O(\omega_N^{-1})$ and certified side length $\ge \frac{1}{2}$ free of sheaf theory or topological degree; and
+(2) Jordan curves containing a warped logarithmic spiral arm $r = 1/\ln(\theta+3)$, whose Liouville $1$-form integral $\int_0^T \gamma^*\lambda = \frac{1}{2}\int_0^T (\ln(\theta+3))^{-2}\,d\theta + O(1)$ diverges to $+\infty$ at the origin---placing this family strictly outside both \cite{LiPan2026} and Asano--Ike's general Legendrian-lift criterion \cite[Theorem~1.1]{AsanoIke2024}---via a single-step contraction yielding infinitely many inscribed squares of pairwise distinct side lengths.
+All main analytic, geometric, and measure-theoretic results (30 audited theorems, covering Proposition~\ref{prop:det}, Lemma~\ref{lem:contraction}, Theorem~\ref{thm:boss1}, Theorem~\ref{thm:boss2}~(Case~B), and both parts of Corollaries~\ref{cor:boss1} and~\ref{cor:boss2}, including all-centers Matschke violation and Liouville-integral divergence) are formally verified in Lean~4 with Mathlib4 without \texttt{sorry}; only Case~A of Theorem~\ref{thm:boss2} is proved purely analytically in the text.
 \end{abstract}
 
 \maketitle
@@ -257,14 +257,20 @@ r(\theta) := 1 + \sum_{n=1}^{\infty} a_n \cos(\omega_n \theta + n), \qquad a_n :
 \]
 Then:
 \begin{enumerate}
-\item $\Phi_{\mathrm{B1}}$ is a global area-preserving $C^\infty$ diffeomorphism of $\R^2$, and $\gamma$ is a Jordan curve of two-dimensional Lebesgue measure $0$ whose $p$-variation is infinite for every $p > 0$ (lying outside both \cite{LiPan2026} and Matschke's $1+\sqrt{2}$ annulus bound \cite{Matschke2010,Matschke2014});
+\item $\Phi_{\mathrm{B1}}$ is a global area-preserving $C^\infty$ diffeomorphism of $\R^2$, and $\gamma$ is a Jordan curve of two-dimensional Lebesgue measure $0$ whose $p$-variation is infinite for every $p > 0$ (outside \cite{LiPan2026}) and which violates Matschke's $1+\sqrt{2}$ annulus bound \cite{Matschke2010,Matschke2014} for every interior center $c \in \operatorname{int}(\gamma)$;
 \item $\gamma$ unconditionally contains a non-degenerate inscribed square of $\ell^\infty$-side length at least $\frac{1}{2}$.
 \end{enumerate}
 \end{corollary}
 
 \begin{proof}
-\emph{Global diffeomorphism, zero area, annulus ratio, and infinite $p$-variation.}
-The map $\Phi_{\mathrm{B1}}$ is the composition of the two global polynomial shears $(x,y) \mapsto (x + 4(y^4 - y^2), y)$ and $(u,y) \mapsto (u, y + u^4 - u^2)$, with explicit global $C^\infty$ inverse $y = v - (u^4 - u^2)$, $x = u - 4(y^4 - y^2)$ and $\det J_{\Phi_{\mathrm{B1}}} \equiv 1$. Because $r(\theta) \ge 1 - \frac{1}{2 \cdot 3^{30}} > 0$ is continuous and $2\pi$-periodic, $\gamma$ is a simple closed Jordan curve. By Fubini's theorem the graph of $r$ on $[0, 2\pi]$ has planar Lebesgue measure $0$, and the $C^\infty$ map $(\theta, \rho) \mapsto \Phi_{\mathrm{B1}}(\rho e_r(\theta))$ preserves sets of measure $0$, so $\mathrm{Area}(\gamma) = 0$. Moreover, on $S^1$ we have $\norm{\Phi_{\mathrm{B1}}(e_r(0))}_2 = 1$ whereas $\norm{\Phi_{\mathrm{B1}}(e_r(3\pi/4))}_2 = \sqrt{(\frac{\sqrt2}{2}+1)^2 + (\frac{11}{4}+\frac{5}{2}\sqrt2)^2} > 6.5$, so the origin-centered annulus ratio of $\gamma$ exceeds $6.5 > 1 + \sqrt{2}$.
+\emph{Global diffeomorphism, zero area, all-centers annulus bound, and infinite $p$-variation.}
+The map $\Phi_{\mathrm{B1}}$ is the composition of the two global polynomial shears $(x,y) \mapsto (x + 4(y^4 - y^2), y)$ and $(u,y) \mapsto (u, y + u^4 - u^2)$, with explicit global $C^\infty$ inverse $y = v - (u^4 - u^2)$, $x = u - 4(y^4 - y^2)$ and $\det J_{\Phi_{\mathrm{B1}}} \equiv 1$. Because $r(\theta) \ge 1 - \frac{1}{2 \cdot 3^{30}} > 0$ is continuous and $2\pi$-periodic, $\gamma$ is a simple closed Jordan curve. By Fubini's theorem the graph of $r$ on $[0, 2\pi]$ has planar Lebesgue measure $0$, and the $C^\infty$ map $(\theta, \rho) \mapsto \Phi_{\mathrm{B1}}(\rho e_r(\theta))$ preserves sets of measure $0$, so $\mathrm{Area}(\gamma) = 0$.
+
+To verify that $\gamma$ violates Matschke's $1 + \sqrt{2}$ annulus bound for \emph{every} interior center $c = (u_0, v_0) \in \operatorname{int}(\gamma)$, write $(x_0, y_0) := \Phi_{\mathrm{B1}}^{-1}(c)$, so $|y_0| \le \norm{(x_0, y_0)}_2 < 1.001$. Along the vertical line $u = u_0$ in the $(u, v)$-plane, $\Phi_{\mathrm{B1}}^{-1}(u_0, y + u_0^4 - u_0^2) = (u_0 - 4(y^4 - y^2), y)$ and the Euclidean distance from $c$ equals $|y - y_0|$. Moving $y$ from $y_0$ to the nearer endpoint $y_{\mathrm{end}} := \pm 1.01$ (so $|y_{\mathrm{end}} - y_0| \le 1.01$ and $\norm{\Phi_{\mathrm{B1}}^{-1}(u_0, y_{\mathrm{end}} + u_0^4 - u_0^2)}_2 \ge 1.01 > r_{\max}$), the intermediate value theorem produces $\theta_1 \in \R$ with $\norm{\gamma(\theta_1) - c}_2 \le 1.01$. On the other hand, $\Phi_{\mathrm{B1}}(e_r(3\pi/4))_2 = \frac{11}{4} + \frac{5}{2}\sqrt{2} > 6.25$ and $\Phi_{\mathrm{B1}}(e_r(3\pi/2)) = (0,-1)$, while $\norm{\gamma(\theta) - \Phi_{\mathrm{B1}}(e_r(\theta))}_2 \le 0.01$, so $\norm{\gamma(3\pi/4) - \gamma(3\pi/2)}_2 > 7.2$. By the triangle inequality, $\theta_2 \in \{3\pi/4, 3\pi/2\}$ satisfies $\norm{\gamma(\theta_2) - c}_2 \ge 3.6$, whence
+\[
+\frac{\norm{\gamma(\theta_2) - c}_2}{\norm{\gamma(\theta_1) - c}_2} \ge \frac{3.6}{1.01} > 3.56 > 1 + \sqrt{2} \qquad \forall c \in \operatorname{int}(\gamma)
+\]
+(and at $c = 0$ the ratio exceeds $6.5$; both bounds are verified in Lean~4).
 
 To verify infinite $p$-variation for any $p > 0$, fix a level $n \ge 1$ and select $\omega_n$ disjoint half-periods $[\theta_j^-, \theta_j^+] \subset [0, 2\pi]$ of length $\pi/\omega_n$ on which $\cos(\omega_n \theta + n)$ swings from $-1$ to $+1$. By Example~\ref{ex:boss1}, for all sufficiently large $n$ we have $|r_{n-1}(\theta_j^+) - r_{n-1}(\theta_j^-)| \le \frac{\pi M_{n-1}}{\omega_n} \le \frac{1}{4} a_n$, while the tail obeys $\sum_{m>n} a_m = \frac{1}{2} a_n$. Hence $|r(\theta_j^+) - r(\theta_j^-)| \ge 2a_n - \frac{1}{4} a_n - 2(\frac{1}{2} a_n) = \frac{3}{4} a_n$. By the reverse triangle inequality, $\norm{r(\theta_j^+)e_r(\theta_j^+) - r(\theta_j^-)e_r(\theta_j^-)}_2 \ge |r(\theta_j^+) - r(\theta_j^-)| \ge \frac{3}{4} a_n$. Since $\Phi_{\mathrm{B1}}^{-1}$ is Lipschitz with some constant $L_{\mathrm{inv}} > 0$ on the compact curve $\gamma$, summing over the $\omega_n$ disjoint subintervals yields
 \[
@@ -279,8 +285,8 @@ u_1^{(0)} = (1, 2), \qquad u_2^{(0)} = (8, 1), \qquad u_3^{(0)} = (-1, 2), \qqua
 so $\det L_0 = -64 \neq 0$ and $\max_k \norm{u_k^{(0)}}_\infty = 8$. By Cramer's rule, $\norm{L_0^{-1}}_\op \le \frac{192 \cdot 8^3}{64} = 1536 =: C_0$. On the closed disk $D(5/4)$ (which contains $D(r_{\max})$ since $r_{\max} = 1 + \frac{1}{2 \cdot 3^{30}} < \frac{5}{4}$), direct polynomial estimates give $K_1 = 10^5$, $K_2 = 2 \cdot 10^6$, and $K_{\mathrm{Lip}} = 3 \cdot 10^6$. With $m := N + 30 \ge 30$, induction gives $72 m \le (4/3)^m$ and $2^{50} \cdot 3^{m+1} \le 2^{(m+1)^2}$, which verify every stepwise and tail hypothesis of Theorem~\ref{thm:boss1} at $N_0 = 0$ (all checked mechanically in Lean~4 in \texttt{corollary\_boss1\_super\_weierstrass}). Theorem~\ref{thm:boss1} therefore produces an inscribed square on $\gamma$ of $\ell^\infty$-side length at least $s_0/2 = \frac{1}{2}$.
 \end{proof}
 
-\begin{remark}[Constructive convergence and tangential vs.\ radial transversality]
-Although $\gamma$ in Corollary~\ref{cor:boss1} lies in a small $C^0$-neighborhood of $\Phi_{\mathrm{B1}}(S^1)$---so global $C^0$-stability / topological-degree arguments could yield non-constructive existence of \emph{some} inscribed square globally on $\gamma$---a direct check shows that $d(\Phi_{\mathrm{B1}})_{p}$ fixes all four unit-circle tangent vectors $e_\theta(\theta_{0,k})$ at the vertices of $Q^{(0)}$. By Proposition~\ref{prop:det}(2), the smooth-curve tangential square Jacobian of $\Phi_{\mathrm{B1}}(S^1)$ is therefore \emph{singular} at $Q^{(0)}$, so local tangential transversality near $Q^{(0)}$ fails. By contrast, the radial Jacobian satisfies $\det L_0 = -64 \neq 0$, and Theorem~\ref{thm:boss1} delivers an explicit, locally unique, constructively converging Cauchy sequence $Q^{(N)} \to Q^{(\infty)}$ near $Q^{(0)}$ with rate $O(\omega_N^{-1})$, a certified lower bound $\norm{P_2^{(\infty)} - P_1^{(\infty)}}_\infty \ge \frac{1}{2}$, and an elementary Banach-contraction proof free of homological degree theory. Moreover, Theorem~\ref{thm:boss1} applies from any base level $N_0 \ge 0$ without requiring global $C^0$-closeness to a circle.
+\begin{remark}[Constructive convergence, tangential degeneracy, and \cite{AsanoIke2024}]
+Two comparisons clarify the role of Corollary~\ref{cor:boss1}. First, although $\gamma$ lies in a small $C^0$-neighborhood of $\Phi_{\mathrm{B1}}(S^1)$---so global $C^0$-stability could yield non-constructive existence of \emph{some} inscribed square globally on $\gamma$---a direct check shows that $d(\Phi_{\mathrm{B1}})_{p}$ fixes all four unit-circle tangent vectors $e_\theta(\theta_{0,k})$ at the vertices of $Q^{(0)}$; by Proposition~\ref{prop:det}(2), the smooth-curve tangential square Jacobian of $\Phi_{\mathrm{B1}}(S^1)$ is therefore \emph{singular} at $Q^{(0)}$, so local tangential transversality near $Q^{(0)}$ fails, whereas the radial Jacobian has $\det L_0 = -64 \neq 0$. Second, because $\Phi_{\mathrm{B1}}$ is area-preserving ($\Phi_{\mathrm{B1}}^*\lambda = \lambda + dH$) and $r_N \to r$ uniformly, the Liouville primitives $\int_0^\theta \gamma_N^*\lambda = \frac{1}{2}\int_0^\theta r_N(t)^2\,dt + H(p_N(\theta)) - H(p_N(0))$ converge uniformly, so $\gamma$ still falls within Asano--Ike's general Legendrian-lift criterion \cite[Theorem~1.1]{AsanoIke2024} (though outside \cite{LiPan2026} and Matschke's annulus). On Boss~\#1, Theorem~\ref{thm:boss1} therefore delivers an elementary, constructive, locally unique Cauchy sequence $Q^{(N)} \to Q^{(\infty)}$ near $Q^{(0)}$ with rate $O(\omega_N^{-1})$ and certified side length $\ge \frac{1}{2}$, completely free of microlocal sheaf theory or topological degree. In Section~\ref{sec:boss2} we show that Boss~\#2 genuinely breaks even \cite[Theorem~1.1]{AsanoIke2024}.
 \end{remark}
 
 \section{Theorem 2: Warped Logarithmic Spirals in One Step}\label{sec:boss2}
@@ -344,12 +350,12 @@ The proof of Case~A is analogous and simpler: take the unique inscribed square $
 \begin{corollary}[Logarithmic Double Spiral Boss \#2]\label{cor:boss2}
 For $g(\theta) = \frac{1}{\ln(\theta+3)}$ ($\theta \ge 0$) and $\Phi(x,y) = (u, v)$ with $u = x + \frac{1}{5}y^2$, $v = y + \frac{3}{20}u^2$:
 \begin{enumerate}
-\item $\Phi$ is a global area-preserving $C^\infty$ diffeomorphism of $\R^2$, and the spiral arm $\Phi(\sigma)$ has two-dimensional Lebesgue measure $0$ and infinite $p$-variation for every $p > 0$ (outside \cite{LiPan2026});
+\item $\Phi$ is a global area-preserving $C^\infty$ diffeomorphism of $\R^2$, and the spiral arm $\Phi(\sigma)$ has two-dimensional Lebesgue measure $0$, infinite $p$-variation for every $p > 0$ (outside \cite{LiPan2026}), and a divergent Liouville $1$-form integral $\int_0^T (\Phi \circ \sigma)^*\lambda \to +\infty$ as $T \to \infty$ (hence admits no continuous Legendrian lift at the origin, lying strictly outside Asano--Ike's general criterion \cite[Theorem~1.1]{AsanoIke2024});
 \item the square $Q_0 = \{(2,1), (1,2), (0,1), (1,0)\}$ satisfies
 \[
 \lim_{r \to 0^+} \frac{\det L(r)}{r} = -\frac{7}{10},
 \]
-and $\Delta(r) \le 96\pi r^4 = o(r^3)$ for $r \in (0, \frac{1}{4})$. Hence every Jordan curve containing $\Phi(\sigma)$ (in particular, the asymmetrically closed double logarithmic spiral) unconditionally contains infinitely many pairwise distinct non-degenerate inscribed squares.
+and $\Delta(r) \le 96\pi r^4 = o(r^3)$ for $r \in (0, \frac{1}{4})$. Hence every Jordan curve containing $\Phi(\sigma)$ (in particular, the asymmetrically closed double logarithmic spiral) unconditionally contains infinitely many pairwise distinct non-degenerate inscribed squares (with infinitely many distinct side lengths).
 \end{enumerate}
 \end{corollary}
 
@@ -366,6 +372,14 @@ V_p(\Phi(\sigma)) \ge L_{\mathrm{inv}}^{-p} \sum_{k=0}^{\infty} \Big(\frac{2}{\l
 \]
 because $(\ln(\pi(k+1) + 3))^p = o(k + 1)$ as $k \to \infty$ (by comparison with the harmonic series).
 
+For the Liouville $1$-form $\lambda := \frac{1}{2}(x\,dy - y\,dx)$, a direct differentiation gives the exact pullback identity $\Phi^*\lambda = \lambda + dH_{\mathrm{B2}}$ with $H_{\mathrm{B2}}(x,y) := \frac{1}{40}(x + \frac{1}{5}y^2)^3 - \frac{1}{30}y^3$. Since $\sigma^*\lambda = \frac{1}{2}g(\theta)^2\,d\theta$, $|H_{\mathrm{B2}}(\sigma(T))| \le 1$, and $(\ln(\theta+3))^2 \le 4(\theta+3)$ for all $\theta \ge 0$, we obtain
+\begin{align*}
+\int_0^T (\Phi\circ\sigma)^*\lambda
+&= \frac{1}{2}\int_0^T \frac{d\theta}{(\ln(\theta+3))^2} + H_{\mathrm{B2}}(\sigma(T)) - H_{\mathrm{B2}}(\sigma(0)) \\
+&\ge \frac{1}{8}\ln\frac{T+3}{3} - 2 \xrightarrow{T \to \infty} +\infty.
+\end{align*}
+Hence the Liouville primitive blows up at the origin and no continuous Legendrian lift exists in the sense of \cite[Theorem~1.1]{AsanoIke2024} (verified in Lean~4 by \texttt{boss2Spiral\_liouville\_diverges}).
+
 Finally, differentiating $r \mapsto \det L(r)$ at $r = 0$ on $Q_0$ gives $\lim_{r \to 0^+} \frac{\det L(r)}{r} = -\frac{7}{10} \neq 0$. Moreover, for $r \in (0, \frac{1}{4})$ and any $\theta \ge 2\pi$ with $g(\theta + 2\pi) \le r \le g(\theta - 2\pi)$, the exponential growth of $e^{1/r}$ implies
 \[
 2\pi |g'(\theta)| = \frac{2\pi}{(\theta+3)(\ln(\theta+3))^2} \le 96\pi r^4 = o(r^3)
@@ -374,19 +388,20 @@ Finally, differentiating $r \mapsto \det L(r)$ at $r = 0$ on $Q_0$ gives $\lim_{
 \end{proof}
 
 \section{Formal Verification in Lean 4}
-\enlargethispage{18pt}
 
-Proposition~\ref{prop:det}, Lemma~\ref{lem:contraction}, Theorem~\ref{thm:boss1}, Theorem~\ref{thm:boss2}~(Case~B), and both parts of Corollaries~\ref{cor:boss1} and~\ref{cor:boss2}---unconditional inscribed-square existence (including infinitely many distinct side lengths for Boss~\#2, ruling out cyclic vertex permutations) as well as polynomial-shear bijectivity, Jordan/spiral embeddings, Matschke annulus ratio $> 1 + \sqrt{2}$, planar Lebesgue measure~$0$, and infinite $p$-variation for all $p > 0$---are formally verified in Lean~4 with Mathlib4 (Table~\ref{tab:lean}); the source code is publicly available at \url{https://github.com/tatrew/Transverse-Picket-Fence-Contraction} (directory \texttt{toeplitz\_lean/}). Only Case~A of Theorem~\ref{thm:boss2} (and the elementary $C^\infty$/$\det J \equiv 1$ remarks for $\Phi_{\mathrm{B1}}, \Phi_{\mathrm{B2}}$) is proved purely analytically. The 5-module project builds cleanly under \texttt{lake build} with zero \texttt{sorry}, and \texttt{AuditAxioms.lean} (\texttt{\#print axioms}) confirms all 28 audited theorems use only Lean's standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+Proposition~\ref{prop:det}, Lemma~\ref{lem:contraction}, Theorem~\ref{thm:boss1}, Theorem~\ref{thm:boss2}~(Case~B), and both parts of Corollaries~\ref{cor:boss1} and~\ref{cor:boss2}---unconditional inscribed-square existence (including infinitely many distinct side lengths for Boss~\#2, ruling out cyclic vertex permutations) as well as polynomial-shear bijectivity, Jordan/spiral embeddings, Matschke annulus ratio $> 1 + \sqrt{2}$ for \emph{every} interior center $c \in \operatorname{int}(\gamma)$, planar Lebesgue measure~$0$, infinite $p$-variation for all $p > 0$, and divergence of the Liouville $1$-form integral on Boss~\#2---are formally verified in Lean~4 with Mathlib4 (Table~\ref{tab:lean}). The Lean~4 source code (directory \texttt{toeplitz\_lean/}) is publicly available at
+\begin{center}
+\small\url{https://github.com/tatrew/Transverse-Picket-Fence-Contraction}.
+\end{center}
+Only Case~A of Theorem~\ref{thm:boss2} (and the elementary $C^\infty$/$\det J \equiv 1$ remarks for $\Phi_{\mathrm{B1}}, \Phi_{\mathrm{B2}}$) is proved purely analytically. The 5-module project builds cleanly under \texttt{lake build} with zero \texttt{sorry}, and \texttt{AuditAxioms.lean} (\texttt{\#print axioms}) confirms all 30 audited theorems use only Lean's standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
 
 \begin{table}[ht]
 \centering
-\vspace{-6pt}
-\scriptsize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{0.89}
-\caption{Summary of all 28 formally verified theorems in \texttt{toeplitz\_lean/ToeplitzPicket/}.}
+\fontsize{6.5pt}{8pt}\selectfont
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.02}
+\caption{Summary of all 30 formally verified theorems in \texttt{toeplitz\_lean/ToeplitzPicket/}.}
 \label{tab:lean}
-\vspace{-4pt}
 \begin{tabular}{@{}lll@{}}
 \toprule
 Module & Paper Result & Verified Lean~4 Identifier \\
@@ -415,20 +430,21 @@ Module & Paper Result & Verified Lean~4 Identifier \\
  & Cor.~\ref{cor:boss2}(2): $\infty$ squares & \texttt{corollary\_boss2\_log\_spiral} \\
 \addlinespace[2pt]
 \texttt{Geometry.lean} & Cor.~\ref{cor:boss1}(1): Jordan curve & \texttt{boss1Gamma\_jordan} \\
- & Cor.~\ref{cor:boss1}(1): Matschke $> 1{+}\sqrt{2}$ & \texttt{boss1Gamma\_outside\_matschke} \\
+ & Cor.~\ref{cor:boss1}(1): Matschke ($c{=}0$) & \texttt{boss1Gamma\_outside\_matschke} \\
+ & Cor.~\ref{cor:boss1}(1): Matschke ($\forall c{\in}\mathrm{int}\,\gamma$) & \texttt{boss1Gamma\_outside\_matschke\_all\_centers} \\
  & Cor.~\ref{cor:boss1}(1): measure~$0$ & \texttt{boss1Gamma\_measure\_zero} \\
  & Cor.~\ref{cor:boss1}(1): $V_p(\gamma) = \infty$ ($\forall p{>}0$) & \texttt{boss1Gamma\_infinite\_p\_variation} \\
  & Cor.~\ref{cor:boss2}(1): $\Phi_{\mathrm{B2}}$ left inv. & \texttt{boss2Phi\_leftInv} \\
  & Cor.~\ref{cor:boss2}(1): spiral emb. & \texttt{boss2Spiral\_embedding} \\
  & Cor.~\ref{cor:boss2}(1): measure~$0$ & \texttt{boss2Spiral\_measure\_zero} \\
  & Cor.~\ref{cor:boss2}(1): $V_p(\Phi(\sigma)) = \infty$ & \texttt{boss2Spiral\_infinite\_p\_variation} \\
+ & Cor.~\ref{cor:boss2}(1): Liouville $\int \gamma^*\lambda \to \infty$ & \texttt{boss2Spiral\_liouville\_diverges} \\
  & Cor.~\ref{cor:boss2}(2): $\infty$ side lengths & \texttt{boss2Spiral\_infinite\_side\_lengths} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \FloatBarrier
-\vspace{-12pt}
 
 \begin{thebibliography}{9}
 

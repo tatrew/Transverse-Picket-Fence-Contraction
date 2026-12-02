@@ -35,9 +35,9 @@ jobs:
           fi
           echo "CLEAN: 0 sorry and 0 custom axioms."
 
-      - name: Audit axioms across all 28 theorems
+      - name: Audit axioms across all 30 theorems
         run: |
           lake env lean AuditAxioms.lean | tee audit.out
           count=$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" audit.out)
-          echo "Verified theorems using only standard axioms: $count / 28"
-          test "$count" -eq 28
+          echo "Verified theorems using only standard axioms: $count / 30"
+          test "$count" -eq 30

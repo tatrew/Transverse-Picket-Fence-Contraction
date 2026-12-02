@@ -20,6 +20,7 @@ import ToeplitzPicket
 #print axioms ToeplitzPicket.corollary_boss2_log_spiral
 #print axioms ToeplitzPicket.boss1Gamma_jordan
 #print axioms ToeplitzPicket.boss1Gamma_outside_matschke
+#print axioms ToeplitzPicket.boss1Gamma_outside_matschke_all_centers
 #print axioms ToeplitzPicket.boss1Gamma_measure_zero
 #print axioms ToeplitzPicket.boss1Gamma_infinite_p_variation
 #print axioms ToeplitzPicket.boss2Phi_leftInv
@@ -27,4 +28,5 @@ import ToeplitzPicket
 #print axioms ToeplitzPicket.boss2Spiral_embedding
 #print axioms ToeplitzPicket.boss2Spiral_measure_zero
 #print axioms ToeplitzPicket.boss2Spiral_infinite_p_variation
+#print axioms ToeplitzPicket.boss2Spiral_liouville_diverges
 #print axioms ToeplitzPicket.boss2Spiral_infinite_side_lengths
