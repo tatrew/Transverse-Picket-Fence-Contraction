@@ -1,0 +1,30 @@
+import ToeplitzPicket
+
+#print axioms ToeplitzPicket.norm_F_le
+#print axioms ToeplitzPicket.det_squareMatrix_trig
+#print axioms ToeplitzPicket.det_radial_eq_zero_of_isSquare
+#print axioms ToeplitzPicket.det_coil_eq_zero_of_isSquare
+#print axioms ToeplitzPicket.norm_L_op_equiv_symm_le_cramer
+#print axioms ToeplitzPicket.lemma_transverse_contraction
+#print axioms ToeplitzPicket.neumann_inv_bound
+#print axioms ToeplitzPicket.theorem_boss1_radial_picket
+#print axioms ToeplitzPicket.superWeier_fast_lacunary
+#print axioms ToeplitzPicket.boss1Phi_left_inv
+#print axioms ToeplitzPicket.boss1Phi_right_inv
+#print axioms ToeplitzPicket.boss1_det_L0
+#print axioms ToeplitzPicket.corollary_boss1_super_weierstrass
+#print axioms ToeplitzPicket.theorem_boss2_spiral_caseB
+#print axioms ToeplitzPicket.theorem_boss2_infinite_squares
+#print axioms ToeplitzPicket.boss2_det_asymptotic
+#print axioms ToeplitzPicket.boss2LogG_gap_o_r3
+#print axioms ToeplitzPicket.corollary_boss2_log_spiral
+#print axioms ToeplitzPicket.boss1Gamma_jordan
+#print axioms ToeplitzPicket.boss1Gamma_outside_matschke
+#print axioms ToeplitzPicket.boss1Gamma_measure_zero
+#print axioms ToeplitzPicket.boss1Gamma_infinite_p_variation
+#print axioms ToeplitzPicket.boss2Phi_leftInv
+#print axioms ToeplitzPicket.boss2Phi_rightInv
+#print axioms ToeplitzPicket.boss2Spiral_embedding
+#print axioms ToeplitzPicket.boss2Spiral_measure_zero
+#print axioms ToeplitzPicket.boss2Spiral_infinite_p_variation
+#print axioms ToeplitzPicket.boss2Spiral_infinite_side_lengths

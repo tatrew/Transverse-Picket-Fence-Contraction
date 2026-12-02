@@ -1,0 +1,24 @@
+# Lean 4 / Lake build artifacts & Mathlib cache
+.lake/
+**/.lake/
+*.olean
+*.ilean
+*.trace
+audit.out
+
+# LaTeX intermediate files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp

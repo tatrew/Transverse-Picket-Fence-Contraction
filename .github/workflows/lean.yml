@@ -1,0 +1,43 @@
+name: Lean 4 Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: toeplitz_lean
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan (Lean 4 toolchain manager)
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib prebuilt cache
+        run: lake exe cache get
+
+      - name: Build Lean 4 project
+        run: lake build
+
+      - name: Check zero sorry and zero custom axioms
+        run: |
+          if grep -rnE --include='*.lean' --exclude-dir='.lake' '\b(sorry|axiom)\b' .; then
+            echo "ERROR: Found sorry or custom axiom!"
+            exit 1
+          fi
+          echo "CLEAN: 0 sorry and 0 custom axioms."
+
+      - name: Audit axioms across all 28 theorems
+        run: |
+          lake env lean AuditAxioms.lean | tee audit.out
+          count=$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" audit.out)
+          echo "Verified theorems using only standard axioms: $count / 28"
+          test "$count" -eq 28

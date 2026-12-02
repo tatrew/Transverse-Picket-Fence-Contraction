@@ -1,0 +1,1178 @@
+import ToeplitzPicket.Boss2Spiral
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.PSeries
+import Mathlib.MeasureTheory.Function.Jacobian
+
+open MeasureTheory
+
+namespace ToeplitzPicket
+
+local instance : Measure.IsAddHaarMeasure (volume : Measure Pt) := by
+  rw [Measure.volume_eq_prod ℝ ℝ]
+  infer_instance
+
+/-! ## Shared Geometric & Measure Helpers -/
+
+/-- Reverse triangle inequality for the Euclidean norm on `ℝ²`. -/
+lemma euclNorm_add_le (a b : Pt) : euclNorm (a + b) ≤ euclNorm a + euclNorm b := by
+  have hsq : euclNorm (a + b) ^ 2 ≤ (euclNorm a + euclNorm b) ^ 2 := by
+    rw [euclNorm_sq, add_sq, euclNorm_sq, euclNorm_sq]
+    have hcs : a.1 * b.1 + a.2 * b.2 ≤ euclNorm a * euclNorm b := by
+      have h1 : (a.1 * b.1 + a.2 * b.2) ^ 2 ≤ (a.1 ^ 2 + a.2 ^ 2) * (b.1 ^ 2 + b.2 ^ 2) := by
+        nlinarith [sq_nonneg (a.1 * b.2 - a.2 * b.1)]
+      have h2 : (a.1 ^ 2 + a.2 ^ 2) * (b.1 ^ 2 + b.2 ^ 2) = (euclNorm a * euclNorm b) ^ 2 := by
+        rw [mul_pow, euclNorm_sq, euclNorm_sq]
+      rw [h2] at h1
+      have hprod : 0 ≤ euclNorm a * euclNorm b :=
+        mul_nonneg (euclNorm_nonneg a) (euclNorm_nonneg b)
+      rcases le_or_gt (a.1 * b.1 + a.2 * b.2) (euclNorm a * euclNorm b) with hle | hgt
+      · exact hle
+      · exfalso; nlinarith
+    simp only [Prod.fst_add, Prod.snd_add]
+    linarith
+  nlinarith [euclNorm_nonneg (a + b), euclNorm_nonneg a, euclNorm_nonneg b]
+
+lemma abs_euclNorm_sub_le (a b : Pt) : |euclNorm a - euclNorm b| ≤ euclNorm (a - b) := by
+  have h1 : euclNorm a ≤ euclNorm (a - b) + euclNorm b := by
+    simpa [sub_add_cancel] using euclNorm_add_le (a - b) b
+  have h2 : euclNorm b ≤ euclNorm (b - a) + euclNorm a := by
+    simpa [sub_add_cancel] using euclNorm_add_le (b - a) a
+  have hsym : euclNorm (b - a) = euclNorm (a - b) := by
+    unfold euclNorm; simp only [Prod.fst_sub, Prod.snd_sub]; ring_nf
+  rw [hsym] at h2
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- Any continuous function `f : ℝ → ℝ` has a planar graph of 2D Lebesgue measure `0`. -/
+lemma volume_graph_eq_zero {f : ℝ → ℝ} (hf : Continuous f) :
+    volume { p : Pt | p.2 = f p.1 } = 0 := by
+  have hclosed : IsClosed { p : Pt | p.2 = f p.1 } :=
+    isClosed_eq continuous_snd (hf.comp continuous_fst)
+  have hmeas : MeasurableSet { p : Pt | p.2 = f p.1 } := hclosed.measurableSet
+  rw [Measure.volume_eq_prod ℝ ℝ, Measure.prod_apply hmeas]
+  have hfiber : ∀ x : ℝ, volume (Prod.mk x ⁻¹' { p : Pt | p.2 = f p.1 }) = 0 := by
+    intro x
+    have heq : Prod.mk x ⁻¹' { p : Pt | p.2 = f p.1 } = {f x} := by
+      ext y; simp
+    rw [heq, Real.volume_singleton]
+  simp [hfiber]
+
+/-- Unit-circle injectivity on `[0, 2π)`: `e_r θ₁ = e_r θ₂` implies `θ₁ = θ₂`. -/
+lemma e_r_injOn_Ico : Set.InjOn e_r (Set.Ico (0 : ℝ) (2 * Real.pi)) := by
+  intro θ₁ h₁ θ₂ h₂ heq
+  have hcos : Real.cos θ₁ = Real.cos θ₂ := congrArg Prod.fst heq
+  have hsin : Real.sin θ₁ = Real.sin θ₂ := congrArg Prod.snd heq
+  by_cases hs : 0 ≤ Real.sin θ₁
+  · have h₁_le : θ₁ ≤ Real.pi := by
+      by_contra hgt
+      push_neg at hgt
+      have hneg := Real.sin_neg_of_neg_of_neg_pi_lt (x := θ₁ - 2 * Real.pi)
+        (by linarith [h₁.2]) (by linarith)
+      rw [Real.sin_sub_two_pi] at hneg
+      linarith
+    have h₂_le : θ₂ ≤ Real.pi := by
+      by_contra hgt
+      push_neg at hgt
+      have hneg := Real.sin_neg_of_neg_of_neg_pi_lt (x := θ₂ - 2 * Real.pi)
+        (by linarith [h₂.2]) (by linarith)
+      rw [Real.sin_sub_two_pi] at hneg
+      linarith
+    exact Real.injOn_cos ⟨h₁.1, h₁_le⟩ ⟨h₂.1, h₂_le⟩ hcos
+  · push_neg at hs
+    have h₁_ge : Real.pi ≤ θ₁ := by
+      by_contra hlt
+      push_neg at hlt
+      have hnn := Real.sin_nonneg_of_nonneg_of_le_pi h₁.1 (le_of_lt hlt)
+      linarith
+    have h₂_ge : Real.pi ≤ θ₂ := by
+      by_contra hlt
+      push_neg at hlt
+      have hnn := Real.sin_nonneg_of_nonneg_of_le_pi h₂.1 (le_of_lt hlt)
+      linarith
+    have hcos' : Real.cos (2 * Real.pi - θ₁) = Real.cos (2 * Real.pi - θ₂) := by
+      rw [Real.cos_two_pi_sub, Real.cos_two_pi_sub, hcos]
+    have hmem₁ : 2 * Real.pi - θ₁ ∈ Set.Icc (0 : ℝ) Real.pi := ⟨by linarith [h₁.2], by linarith⟩
+    have hmem₂ : 2 * Real.pi - θ₂ ∈ Set.Icc (0 : ℝ) Real.pi := ⟨by linarith [h₂.2], by linarith⟩
+    have hsub := Real.injOn_cos hmem₁ hmem₂ hcos'
+    linarith
+
+/-! ## Boss #1 Curve Geometry, Annulus Bound, Zero Area, and Infinite `p`-Variation -/
+
+/-- Radial profile `r(θ) = 1 + ∑_{n=1}^∞ 3^{-(n+30)} cos(2^{(n+30)²} θ + n)` for Corollary 3.3. -/
+noncomputable def boss1R (θ : ℝ) : ℝ := rLim 1 boss1A boss1W boss1Phase θ
+
+/-- Warped Super-Weierstrass Jordan curve `γ(θ) = Φ_{B1}(r(θ) e_r(θ))` for Corollary 3.3. -/
+noncomputable def boss1Gamma (θ : ℝ) : Pt := boss1Phi (boss1R θ • e_r θ)
+
+lemma boss1A_summable_and_tsum :
+    Summable (fun n : ℕ => boss1A (n + 1)) ∧
+    ∑' n : ℕ, boss1A (n + 1) = (3 : ℝ)⁻¹ ^ 30 / 2 := by
+  have hgeom : Summable (fun n : ℕ => ((3 : ℝ)⁻¹) ^ n) :=
+    summable_geometric_of_lt_one (by norm_num) (by norm_num)
+  have heq : (fun n : ℕ => boss1A (n + 1)) =
+      (fun n : ℕ => ((3 : ℝ)⁻¹ ^ 31) * ((3 : ℝ)⁻¹) ^ n) := by
+    funext n
+    dsimp [boss1A]
+    rw [show n + 1 + 30 = 31 + n by omega, pow_add]
+  rw [heq]
+  refine ⟨hgeom.mul_left _, ?_⟩
+  rw [tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
+  ring
+
+lemma boss1R_bounds (θ : ℝ) :
+    |boss1R θ - 1| ≤ (3 : ℝ)⁻¹ ^ 30 / 2 ∧
+    (3 / 4 : ℝ) ≤ boss1R θ ∧ boss1R θ ≤ 5 / 4 := by
+  have ha := boss1A_summable_and_tsum
+  have hterm : ∀ n : ℕ, ‖boss1A (n + 1) * Real.cos ((boss1W (n + 1) : ℝ) * θ + boss1Phase (n + 1))‖ ≤
+      boss1A (n + 1) := by
+    intro n
+    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by dsimp [boss1A]; positivity)]
+    calc boss1A (n + 1) * |Real.cos ((boss1W (n + 1) : ℝ) * θ + boss1Phase (n + 1))|
+        ≤ boss1A (n + 1) * 1 := mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by dsimp [boss1A]; positivity)
+      _ = boss1A (n + 1) := mul_one _
+  have habs : |boss1R θ - 1| ≤ (3 : ℝ)⁻¹ ^ 30 / 2 := by
+    have hsub : boss1R θ - 1 = ∑' n : ℕ, boss1A (n + 1) * Real.cos ((boss1W (n + 1) : ℝ) * θ + boss1Phase (n + 1)) := by
+      unfold boss1R rLim
+      exact add_sub_cancel_left _ _
+    rw [hsub, ← Real.norm_eq_abs, ← ha.2]
+    have hfs : Summable (fun n : ℕ => boss1A (n + 1) * Real.cos ((boss1W (n + 1) : ℝ) * θ + boss1Phase (n + 1))) :=
+      ha.1.of_norm_bounded hterm
+    exact (norm_tsum_le_tsum_norm hfs.norm).trans (hfs.norm.tsum_le_tsum hterm ha.1)
+  have hsmall : (3 : ℝ)⁻¹ ^ 30 / 2 ≤ 1 / 4 := by
+    have h1 : ((3 : ℝ)⁻¹) ^ 30 ≤ ((3 : ℝ)⁻¹) ^ 1 :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+    linarith
+  have hbounds := abs_le.1 habs
+  exact ⟨habs, by linarith, by linarith⟩
+
+lemma continuous_boss1R : Continuous boss1R := by
+  unfold boss1R rLim
+  refine continuous_const.add ?_
+  refine continuous_tsum (f := fun n θ => boss1A (n + 1) * Real.cos ((boss1W (n + 1) : ℝ) * θ + boss1Phase (n + 1)))
+    (u := fun n => boss1A (n + 1)) ?_ boss1A_summable_and_tsum.1 ?_
+  · intro n
+    fun_prop
+  · intro n θ
+    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by dsimp [boss1A]; positivity)]
+    calc boss1A (n + 1) * |Real.cos ((boss1W (n + 1) : ℝ) * θ + boss1Phase (n + 1))|
+        ≤ boss1A (n + 1) * 1 := mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by dsimp [boss1A]; positivity)
+      _ = boss1A (n + 1) := mul_one _
+
+/-- **Corollary 3.3(1a) — Jordan curve parametrization without self-intersections:**
+`boss1Gamma` is continuous, `2π`-periodic, and injective on `[0, 2π)`. -/
+theorem boss1Gamma_jordan :
+    Continuous boss1Gamma ∧
+    Function.Periodic boss1Gamma (2 * Real.pi) ∧
+    Set.InjOn boss1Gamma (Set.Ico (0 : ℝ) (2 * Real.pi)) := by
+  have hcont_phi : Continuous boss1Phi := by
+    unfold boss1Phi
+    fun_prop
+  have hcont_er : Continuous e_r := by
+    unfold e_r
+    fun_prop
+  have hcont : Continuous boss1Gamma :=
+    hcont_phi.comp (continuous_boss1R.smul hcont_er)
+  have hper : Function.Periodic boss1Gamma (2 * Real.pi) := by
+    intro θ
+    have hr_per : boss1R (θ + 2 * Real.pi) = boss1R θ := by
+      unfold boss1R rLim
+      apply congrArg (1 + ·)
+      refine tsum_congr (fun n => ?_)
+      apply congrArg (boss1A (n + 1) * ·)
+      have harg : (boss1W (n + 1) : ℝ) * (θ + 2 * Real.pi) + boss1Phase (n + 1) =
+          ((boss1W (n + 1) : ℝ) * θ + boss1Phase (n + 1)) + (boss1W (n + 1) : ℕ) * (2 * Real.pi) := by
+        ring
+      rw [harg, Real.cos_add_nat_mul_two_pi]
+    have her_per : e_r (θ + 2 * Real.pi) = e_r θ := by
+      apply Prod.ext <;> simp [e_r, Real.cos_add_two_pi, Real.sin_add_two_pi]
+    simp only [boss1Gamma, hr_per, her_per]
+  have hinj : Set.InjOn boss1Gamma (Set.Ico (0 : ℝ) (2 * Real.pi)) := by
+    intro θ₁ h₁ θ₂ h₂ hEq
+    have hpol : boss1R θ₁ • e_r θ₁ = boss1R θ₂ • e_r θ₂ := by
+      have := congrArg boss1PhiInv hEq
+      simpa only [boss1Gamma, boss1Phi_left_inv] using this
+    have hr1 : 0 < boss1R θ₁ := lt_of_lt_of_le (by norm_num) (boss1R_bounds θ₁).2.1
+    have hr2 : 0 < boss1R θ₂ := lt_of_lt_of_le (by norm_num) (boss1R_bounds θ₂).2.1
+    have hnorm : boss1R θ₁ = boss1R θ₂ := by
+      have h1 : euclNorm (boss1R θ₁ • e_r θ₁) = boss1R θ₁ := by
+        rw [euclNorm_smul (le_of_lt hr1)]
+        have her1 : euclNorm (e_r θ₁) = 1 := by
+          unfold euclNorm e_r; rw [Real.cos_sq_add_sin_sq, Real.sqrt_one]
+        rw [her1, mul_one]
+      have h2 : euclNorm (boss1R θ₂ • e_r θ₂) = boss1R θ₂ := by
+        rw [euclNorm_smul (le_of_lt hr2)]
+        have her2 : euclNorm (e_r θ₂) = 1 := by
+          unfold euclNorm e_r; rw [Real.cos_sq_add_sin_sq, Real.sqrt_one]
+        rw [her2, mul_one]
+      rw [← h1, ← h2, hpol]
+    have her_eq : e_r θ₁ = e_r θ₂ := by
+      rw [hnorm] at hpol
+      exact smul_right_injective Pt (ne_of_gt hr2) hpol
+    exact e_r_injOn_Ico h₁ h₂ her_eq
+  exact ⟨hcont, hper, hinj⟩
+
+/-- **Corollary 3.3(1b) — Outside Matschke's `1 + √2` annulus bound:**
+`‖γ(3π/4)‖₂ > (1 + √2) ‖γ(0)‖₂`. -/
+theorem boss1Gamma_outside_matschke :
+    (1 + Real.sqrt 2) * euclNorm (boss1Gamma 0) < euclNorm (boss1Gamma (3 * Real.pi / 4)) := by
+  have hdist_base : ∀ θ : ℝ, euclNorm (boss1Gamma θ - boss1Phi (e_r θ)) ≤ 1 / 100 := by
+    intro θ
+    have hr := boss1R_bounds θ
+    have hp1 : boss1R θ • e_r θ ∈ disk (5 / 4) := mem_disk_polar (by linarith) hr.2.2 θ
+    have hp2 : e_r θ ∈ disk (5 / 4) := by
+      simpa only [one_smul] using mem_disk_polar (by norm_num) (by norm_num : (1 : ℝ) ≤ 5 / 4) θ
+    have hlip := norm_Phi_sub_le_on_disk hasFDerivAt_boss1Phi boss1DPhi_bounds_on_disk.1 hp1 hp2
+    have hdiff : ‖boss1R θ • e_r θ - e_r θ‖ ≤ (3 : ℝ)⁻¹ ^ 30 / 2 := by
+      have hsub : boss1R θ • e_r θ - e_r θ = (boss1R θ - 1) • e_r θ := by rw [sub_smul, one_smul]
+      rw [hsub, norm_smul, Real.norm_eq_abs]
+      calc |boss1R θ - 1| * ‖e_r θ‖ ≤ ((3 : ℝ)⁻¹ ^ 30 / 2) * 1 :=
+            mul_le_mul hr.1 (norm_e_r_le θ) (norm_nonneg _) (by positivity)
+        _ = (3 : ℝ)⁻¹ ^ 30 / 2 := mul_one _
+    have hsmall : (2 : ℝ) * ((10 ^ 5 : ℝ) * ((3 : ℝ)⁻¹ ^ 30 / 2)) ≤ 1 / 100 := by norm_num
+    calc euclNorm (boss1Gamma θ - boss1Phi (e_r θ))
+        ≤ 2 * ‖boss1Phi (boss1R θ • e_r θ) - boss1Phi (e_r θ)‖ := euclNorm_le_two_mul_norm _
+      _ ≤ 2 * ((10 ^ 5 : ℝ) * ‖boss1R θ • e_r θ - e_r θ‖) := by linarith
+      _ ≤ 2 * ((10 ^ 5 : ℝ) * ((3 : ℝ)⁻¹ ^ 30 / 2)) := by gcongr
+      _ ≤ 1 / 100 := hsmall
+  have h0_val : boss1Phi (e_r 0) = (1, 0) := by
+    apply Prod.ext <;> simp [boss1Phi, e_r]
+  have h0_eucl : euclNorm (boss1Gamma 0) ≤ 101 / 100 := by
+    have htri := abs_euclNorm_sub_le (boss1Gamma 0) (boss1Phi (e_r 0))
+    have hbase : euclNorm (boss1Phi (e_r 0)) = 1 := by
+      rw [h0_val]; unfold euclNorm; norm_num
+    have h1 := (abs_le.1 htri).2
+    have h2 := hdist_base 0
+    linarith
+  have hs2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hs2_nn : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+  have hs2_lo : (14 / 10 : ℝ) < Real.sqrt 2 := by nlinarith
+  have hs2_hi : Real.sqrt 2 < 15 / 10 := by nlinarith
+  have h34_er : e_r (3 * Real.pi / 4) = (-(Real.sqrt 2 / 2), Real.sqrt 2 / 2) := by
+    have harg : (3 * Real.pi / 4 : ℝ) = Real.pi - Real.pi / 4 := by ring
+    apply Prod.ext
+    · change Real.cos (3 * Real.pi / 4) = -(Real.sqrt 2 / 2)
+      rw [harg, Real.cos_pi_sub, Real.cos_pi_div_four]
+    · change Real.sin (3 * Real.pi / 4) = Real.sqrt 2 / 2
+      rw [harg, Real.sin_pi_sub, Real.sin_pi_div_four]
+  have h34_snd : (boss1Phi (e_r (3 * Real.pi / 4))).2 = 11 / 4 + (5 / 2) * Real.sqrt 2 := by
+    rw [h34_er]
+    dsimp [boss1Phi]
+    have h4 : (Real.sqrt 2) ^ 4 = 4 := by
+      calc (Real.sqrt 2) ^ 4 = (Real.sqrt 2 ^ 2) ^ 2 := by ring
+        _ = 2 ^ 2 := by rw [hs2_sq]
+        _ = 4 := by norm_num
+    have h3 : (Real.sqrt 2) ^ 3 = 2 * Real.sqrt 2 := by
+      calc (Real.sqrt 2) ^ 3 = (Real.sqrt 2 ^ 2) * Real.sqrt 2 := by ring
+        _ = 2 * Real.sqrt 2 := by rw [hs2_sq]
+    have hpoly :
+        Real.sqrt 2 / 2 +
+            ((-(Real.sqrt 2 / 2) + 4 * ((Real.sqrt 2 / 2) ^ 4 - (Real.sqrt 2 / 2) ^ 2)) ^ 4 -
+              (-(Real.sqrt 2 / 2) + 4 * ((Real.sqrt 2 / 2) ^ 4 - (Real.sqrt 2 / 2) ^ 2)) ^ 2) =
+        Real.sqrt 2 / 2 +
+            ((Real.sqrt 2 / 2) ^ 4 * 1 + 4 * (Real.sqrt 2 / 2) ^ 3 + 5 * (Real.sqrt 2 / 2) ^ 2 +
+              2 * (Real.sqrt 2 / 2) + 0) := by
+      have hy : (Real.sqrt 2 / 2) ^ 4 - (Real.sqrt 2 / 2) ^ 2 = -(1 / 4 : ℝ) := by
+        calc (Real.sqrt 2 / 2) ^ 4 - (Real.sqrt 2 / 2) ^ 2
+            = (Real.sqrt 2) ^ 4 / 16 - (Real.sqrt 2) ^ 2 / 4 := by ring
+          _ = 4 / 16 - 2 / 4 := by rw [h4, hs2_sq]
+          _ = -(1 / 4 : ℝ) := by norm_num
+      rw [hy]
+      ring
+    rw [hpoly]
+    calc Real.sqrt 2 / 2 +
+            ((Real.sqrt 2 / 2) ^ 4 * 1 + 4 * (Real.sqrt 2 / 2) ^ 3 + 5 * (Real.sqrt 2 / 2) ^ 2 +
+              2 * (Real.sqrt 2 / 2) + 0)
+        = (Real.sqrt 2) ^ 4 / 16 + (Real.sqrt 2) ^ 3 / 2 + 5 * (Real.sqrt 2) ^ 2 / 4 + 3 * Real.sqrt 2 / 2 := by ring
+      _ = 4 / 16 + (2 * Real.sqrt 2) / 2 + 5 * 2 / 4 + 3 * Real.sqrt 2 / 2 := by rw [h4, h3, hs2_sq]
+      _ = 11 / 4 + 5 / 2 * Real.sqrt 2 := by ring
+  have h34_base : (25 / 4 : ℝ) < euclNorm (boss1Phi (e_r (3 * Real.pi / 4))) := by
+    have hle : |(boss1Phi (e_r (3 * Real.pi / 4))).2| ≤ euclNorm (boss1Phi (e_r (3 * Real.pi / 4))) :=
+      (abs_snd_le_norm _).trans (norm_le_euclNorm _)
+    have hsnd_gt : (25 / 4 : ℝ) < (boss1Phi (e_r (3 * Real.pi / 4))).2 := by rw [h34_snd]; linarith
+    have habs : (boss1Phi (e_r (3 * Real.pi / 4))).2 ≤ |(boss1Phi (e_r (3 * Real.pi / 4))).2| := le_abs_self _
+    linarith
+  have h34_eucl : (6 : ℝ) < euclNorm (boss1Gamma (3 * Real.pi / 4)) := by
+    have htri := abs_euclNorm_sub_le (boss1Gamma (3 * Real.pi / 4)) (boss1Phi (e_r (3 * Real.pi / 4)))
+    have h1 := (abs_le.1 htri).1
+    have h2 := hdist_base (3 * Real.pi / 4)
+    linarith
+  have hprod : (1 + Real.sqrt 2) * euclNorm (boss1Gamma 0) < 6 := by
+    have hnn := euclNorm_nonneg (boss1Gamma 0)
+    nlinarith
+  linarith
+
+/-- **Corollary 3.3(1c) — Zero 2D Lebesgue measure:**
+The image of the Boss #1 curve `γ(θ)` has planar Lebesgue measure `0`. -/
+theorem boss1Gamma_measure_zero :
+    volume (Set.range boss1Gamma) = 0 := by
+  let G : Set Pt := { p : Pt | p.2 = boss1R p.1 }
+  have hG_zero : volume G = 0 := volume_graph_eq_zero continuous_boss1R
+  let Ψ : Pt → Pt := fun p => boss1Phi (p.2 • e_r p.1)
+  have hΨ_diff : Differentiable ℝ Ψ := by
+    have hphi : Differentiable ℝ boss1Phi := fun p => (hasFDerivAt_boss1Phi p).differentiableAt
+    have hpol : Differentiable ℝ (fun p : Pt => p.2 • e_r p.1) := by
+      have heq : (fun p : Pt => p.2 • e_r p.1) = (fun p : Pt => (p.2 * Real.cos p.1, p.2 * Real.sin p.1)) := by
+        funext p; rfl
+      rw [heq]
+      exact (differentiable_snd.mul (Real.differentiable_cos.comp differentiable_fst)).prodMk
+        (differentiable_snd.mul (Real.differentiable_sin.comp differentiable_fst))
+    exact hphi.comp hpol
+  have himg_zero : volume (Ψ '' G) = 0 :=
+    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume hΨ_diff.differentiableOn hG_zero
+  have hsub : Set.range boss1Gamma ⊆ Ψ '' G := by
+    rintro q ⟨θ, rfl⟩
+    exact ⟨(θ, boss1R θ), rfl, rfl⟩
+  exact measure_mono_null hsub himg_zero
+
+/-- Explicit Fréchet derivative of `boss1PhiInv` (used for local Lipschitzness on compact sets). -/
+noncomputable def boss1DPhiInv (q : Pt) : Pt →L[ℝ] Pt :=
+  let y := q.2 - (q.1 ^ 4 - q.1 ^ 2)
+  let dy : Pt →L[ℝ] ℝ :=
+    ContinuousLinearMap.snd ℝ ℝ ℝ - (4 * q.1 ^ 3 - 2 * q.1) • ContinuousLinearMap.fst ℝ ℝ ℝ
+  let dx : Pt →L[ℝ] ℝ :=
+    ContinuousLinearMap.fst ℝ ℝ ℝ - (16 * y ^ 3 - 8 * y) • dy
+  dx.prod dy
+
+lemma hasFDerivAt_boss1PhiInv (q : Pt) : HasFDerivAt boss1PhiInv (boss1DPhiInv q) q := by
+  have h1 : HasFDerivAt (fun x : Pt => x.1) (ContinuousLinearMap.fst ℝ ℝ ℝ) q :=
+    (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt
+  have h2 : HasFDerivAt (fun x : Pt => x.2) (ContinuousLinearMap.snd ℝ ℝ ℝ) q :=
+    (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt
+  set y : ℝ := q.2 - (q.1 ^ 4 - q.1 ^ 2)
+  set dy : Pt →L[ℝ] ℝ :=
+    ContinuousLinearMap.snd ℝ ℝ ℝ - (4 * q.1 ^ 3 - 2 * q.1) • ContinuousLinearMap.fst ℝ ℝ ℝ
+  have hy : HasFDerivAt (fun x : Pt => x.2 - (x.1 ^ 4 - x.1 ^ 2)) dy q := by
+    have hsub := h2.sub ((h1.pow 4).sub (h1.pow 2))
+    have hclm : ContinuousLinearMap.snd ℝ ℝ ℝ -
+        (((4 : ℕ) • q.1 ^ (4 - 1)) • ContinuousLinearMap.fst ℝ ℝ ℝ -
+         ((2 : ℕ) • q.1 ^ (2 - 1)) • ContinuousLinearMap.fst ℝ ℝ ℝ) = dy := by
+      apply ContinuousLinearMap.ext; intro v; simp [dy]; ring
+    rw [hclm] at hsub
+    exact hsub
+  set dx : Pt →L[ℝ] ℝ :=
+    ContinuousLinearMap.fst ℝ ℝ ℝ - (16 * y ^ 3 - 8 * y) • dy
+  have hx : HasFDerivAt
+      (fun x : Pt => x.1 - 4 * ((x.2 - (x.1 ^ 4 - x.1 ^ 2)) ^ 4 - (x.2 - (x.1 ^ 4 - x.1 ^ 2)) ^ 2)) dx q := by
+    have hsub := h1.sub (((hy.pow 4).sub (hy.pow 2)).const_mul (4 : ℝ))
+    have hclm : ContinuousLinearMap.fst ℝ ℝ ℝ -
+        (4 : ℝ) • (((4 : ℕ) • (q.2 - (q.1 ^ 4 - q.1 ^ 2)) ^ (4 - 1)) • dy -
+                   ((2 : ℕ) • (q.2 - (q.1 ^ 4 - q.1 ^ 2)) ^ (2 - 1)) • dy) = dx := by
+      apply ContinuousLinearMap.ext; intro v; simp [dx, y]; ring
+    rw [hclm] at hsub
+    exact hsub
+  exact hx.prodMk hy
+
+lemma boss1PhiInv_lipschitz_on_image :
+    ∃ L : ℝ, 0 < L ∧ ∀ p₁ ∈ disk (5 / 4), ∀ p₂ ∈ disk (5 / 4),
+      euclNorm (p₁ - p₂) ≤ L * euclNorm (boss1Phi p₁ - boss1Phi p₂) := by
+  let B : Set Pt := Set.Icc (-8 : ℝ) 8 ×ˢ Set.Icc (-4200 : ℝ) 4200
+  have hB_compact : IsCompact B := isCompact_Icc.prod isCompact_Icc
+  have hB_convex : Convex ℝ B := (convex_Icc _ _).prod (convex_Icc _ _)
+  have hmaps : ∀ p ∈ disk (5 / 4), boss1Phi p ∈ B := by
+    intro p hp
+    have hp' : p.1 ^ 2 + p.2 ^ 2 ≤ (5 / 4 : ℝ) ^ 2 := hp
+    have hp1 : |p.1| ≤ 5 / 4 := by
+      have h1 : |p.1| ^ 2 ≤ (5 / 4 : ℝ) ^ 2 := by rw [sq_abs]; nlinarith [sq_nonneg p.2]
+      rcases le_or_gt |p.1| (5 / 4 : ℝ) with hle | hgt
+      · exact hle
+      · exfalso; nlinarith [abs_nonneg p.1]
+    have hp2 : |p.2| ≤ 5 / 4 := by
+      have h2 : |p.2| ^ 2 ≤ (5 / 4 : ℝ) ^ 2 := by rw [sq_abs]; nlinarith [sq_nonneg p.1]
+      rcases le_or_gt |p.2| (5 / 4 : ℝ) with hle | hgt
+      · exact hle
+      · exfalso; nlinarith [abs_nonneg p.2]
+    set u := p.1 + 4 * (p.2 ^ 4 - p.2 ^ 2)
+    have hu : |u| ≤ 8 := by
+      have hy2 : 0 ≤ p.2 ^ 2 := sq_nonneg p.2
+      have hy2_le : p.2 ^ 2 ≤ 25 / 16 := by
+        have hsq : |p.2| ^ 2 ≤ (5 / 4 : ℝ) ^ 2 := by nlinarith [abs_nonneg p.2]
+        rw [sq_abs] at hsq; linarith
+      have hy2m1 : |p.2 ^ 2 - 1| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+      have hq : |p.2 ^ 4 - p.2 ^ 2| ≤ 25 / 16 := by
+        rw [show p.2 ^ 4 - p.2 ^ 2 = p.2 ^ 2 * (p.2 ^ 2 - 1) by ring, abs_mul, abs_of_nonneg hy2]
+        calc p.2 ^ 2 * |p.2 ^ 2 - 1| ≤ (25 / 16 : ℝ) * 1 :=
+              mul_le_mul hy2_le hy2m1 (abs_nonneg _) (by norm_num)
+          _ = 25 / 16 := mul_one _
+      calc |u| ≤ |p.1| + |4 * (p.2 ^ 4 - p.2 ^ 2)| := abs_add_le _ _
+        _ = |p.1| + 4 * |p.2 ^ 4 - p.2 ^ 2| := by rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+        _ ≤ 5 / 4 + 4 * (25 / 16) := by linarith
+        _ ≤ 8 := by norm_num
+    have hv : |p.2 + (u ^ 4 - u ^ 2)| ≤ 4200 := by
+      have hu4 : |u| ^ 4 ≤ 8 ^ 4 := pow_le_pow_left₀ (abs_nonneg u) hu 4
+      have hu2 : |u| ^ 2 ≤ 8 ^ 2 := pow_le_pow_left₀ (abs_nonneg u) hu 2
+      calc |p.2 + (u ^ 4 - u ^ 2)|
+          ≤ |p.2| + |u ^ 4 - u ^ 2| := abs_add_le _ _
+        _ ≤ |p.2| + (|u ^ 4| + |u ^ 2|) := by linarith [abs_sub (u ^ 4) (u ^ 2)]
+        _ = |p.2| + |u| ^ 4 + |u| ^ 2 := by rw [abs_pow, abs_pow]; ring
+        _ ≤ 5 / 4 + 8 ^ 4 + 8 ^ 2 := by linarith
+        _ ≤ 4200 := by norm_num
+    exact ⟨abs_le.1 hu, abs_le.1 hv⟩
+  have hD_bound : ∀ q ∈ B, ‖boss1DPhiInv q‖ ≤ (10 ^ 17 : ℝ) := by
+    intro q hq
+    have hq1 : |q.1| ≤ 8 := abs_le.2 hq.1
+    have hq2 : |q.2| ≤ 4200 := abs_le.2 hq.2
+    set y : ℝ := q.2 - (q.1 ^ 4 - q.1 ^ 2)
+    have hy : |y| ≤ 10 ^ 4 := by
+      have h4 : |q.1| ^ 4 ≤ 8 ^ 4 := pow_le_pow_left₀ (abs_nonneg _) hq1 4
+      have h2 : |q.1| ^ 2 ≤ 8 ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hq1 2
+      calc |y| ≤ |q.2| + |q.1 ^ 4 - q.1 ^ 2| := abs_sub _ _
+        _ ≤ |q.2| + (|q.1 ^ 4| + |q.1 ^ 2|) := by linarith [abs_sub (q.1 ^ 4) (q.1 ^ 2)]
+        _ = |q.2| + |q.1| ^ 4 + |q.1| ^ 2 := by rw [abs_pow, abs_pow]; ring
+        _ ≤ 4200 + 8 ^ 4 + 8 ^ 2 := by linarith
+        _ ≤ 10 ^ 4 := by norm_num
+    have hg1 : |4 * q.1 ^ 3 - 2 * q.1| ≤ 3000 := by
+      have h3 : |q.1| ^ 3 ≤ 8 ^ 3 := pow_le_pow_left₀ (abs_nonneg _) hq1 3
+      calc |4 * q.1 ^ 3 - 2 * q.1| ≤ |4 * q.1 ^ 3| + |2 * q.1| := abs_sub _ _
+        _ = 4 * |q.1| ^ 3 + 2 * |q.1| := by
+              rw [abs_mul, abs_mul, abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 4),
+                  abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+        _ ≤ 4 * 8 ^ 3 + 2 * 8 := by linarith
+        _ ≤ 3000 := by norm_num
+    have hf1 : |16 * y ^ 3 - 8 * y| ≤ 2 * 10 ^ 13 := by
+      have h3 : |y| ^ 3 ≤ (10 ^ 4 : ℝ) ^ 3 := pow_le_pow_left₀ (abs_nonneg _) hy 3
+      calc |16 * y ^ 3 - 8 * y| ≤ |16 * y ^ 3| + |8 * y| := abs_sub _ _
+        _ = 16 * |y| ^ 3 + 8 * |y| := by
+              rw [abs_mul, abs_mul, abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 16),
+                  abs_of_pos (by norm_num : (0 : ℝ) < 8)]
+        _ ≤ 16 * (10 ^ 4 : ℝ) ^ 3 + 8 * 10 ^ 4 := by linarith
+        _ ≤ 2 * 10 ^ 13 := by norm_num
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) (fun v => ?_)
+    have hv1 : |v.1| ≤ ‖v‖ := abs_fst_le_norm v
+    have hv2 : |v.2| ≤ ‖v‖ := abs_snd_le_norm v
+    set g1 := 4 * q.1 ^ 3 - 2 * q.1
+    set f1 := 16 * y ^ 3 - 8 * y
+    set dyv := v.2 - g1 * v.1
+    have hdyv : |dyv| ≤ 3001 * ‖v‖ := by
+      calc |v.2 - g1 * v.1| ≤ |v.2| + |g1 * v.1| := abs_sub _ _
+        _ = |v.2| + |g1| * |v.1| := by rw [abs_mul]
+        _ ≤ ‖v‖ + 3000 * ‖v‖ := add_le_add hv2 (mul_le_mul hg1 hv1 (abs_nonneg _) (by norm_num))
+        _ = 3001 * ‖v‖ := by ring
+    have hsnd : |dyv| ≤ (10 ^ 17 : ℝ) * ‖v‖ := by nlinarith [norm_nonneg v]
+    have hfst : |v.1 - f1 * dyv| ≤ (10 ^ 17 : ℝ) * ‖v‖ := by
+      calc |v.1 - f1 * dyv| ≤ |v.1| + |f1 * dyv| := abs_sub _ _
+        _ = |v.1| + |f1| * |dyv| := by rw [abs_mul]
+        _ ≤ ‖v‖ + (2 * 10 ^ 13) * (3001 * ‖v‖) :=
+            add_le_add hv1 (mul_le_mul hf1 hdyv (abs_nonneg _) (by positivity))
+        _ ≤ (10 ^ 17 : ℝ) * ‖v‖ := by nlinarith [norm_nonneg v]
+    rw [norm_pt_eq]
+    exact max_le hfst hsnd
+  refine ⟨2 * (10 ^ 17 : ℝ), by positivity, fun p₁ hp₁ p₂ hp₂ => ?_⟩
+  have hmvt := hB_convex.norm_image_sub_le_of_norm_hasFDerivWithin_le
+    (f := boss1PhiInv) (f' := boss1DPhiInv)
+    (fun x _ => (hasFDerivAt_boss1PhiInv x).hasFDerivWithinAt)
+    hD_bound (hmaps p₂ hp₂) (hmaps p₁ hp₁)
+  rw [boss1Phi_left_inv, boss1Phi_left_inv] at hmvt
+  calc euclNorm (p₁ - p₂) ≤ 2 * ‖p₁ - p₂‖ := euclNorm_le_two_mul_norm _
+    _ ≤ 2 * ((10 ^ 17 : ℝ) * ‖boss1Phi p₁ - boss1Phi p₂‖) := by linarith
+    _ = 2 * (10 ^ 17 : ℝ) * ‖boss1Phi p₁ - boss1Phi p₂‖ := by ring
+    _ ≤ 2 * (10 ^ 17 : ℝ) * euclNorm (boss1Phi p₁ - boss1Phi p₂) :=
+        mul_le_mul_of_nonneg_left (norm_le_euclNorm _) (by positivity)
+
+private lemma boss1_low_freq_bound (m : ℕ) :
+    Real.pi * MBound boss1A boss1W m / (boss1W (m + 1) : ℝ) ≤ boss1A (m + 1) / 4 := by
+  have h72 : ∀ n : ℕ, 72 * ((n + 30 : ℕ) : ℝ) ≤ (4 / 3 : ℝ) ^ (n + 30) := by
+    intro n
+    induction n with
+    | zero => norm_num
+    | succ n ih =>
+      rw [show n + 1 + 30 = (n + 30) + 1 by omega, pow_succ]
+      push_cast at ih ⊢
+      linarith
+  have hω_eq : (boss1W (m + 1) : ℝ) = (2 : ℝ) ^ ((m + 31) ^ 2) := by
+    simp only [boss1W, Nat.cast_pow, Nat.cast_ofNat]
+  have ha_eq : boss1A (m + 1) = ((3 : ℝ) ^ (m + 31))⁻¹ := by
+    simp only [boss1A, inv_pow]
+  have hω_pos : (0 : ℝ) < (boss1W (m + 1) : ℝ) := by rw [hω_eq]; positivity
+  have hM_le : MBound boss1A boss1W m ≤ (m : ℝ) * (2 : ℝ) ^ ((m + 30) ^ 2) := by
+    unfold MBound
+    calc ∑ n ∈ Finset.Icc 1 m, boss1A n * (boss1W n : ℝ)
+        ≤ ∑ _n ∈ Finset.Icc 1 m, (2 : ℝ) ^ ((m + 30) ^ 2) := by
+          refine Finset.sum_le_sum (fun n hn => ?_)
+          have hnN : n ≤ m := (Finset.mem_Icc.1 hn).2
+          have ha1 : boss1A n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+          have hw : (boss1W n : ℝ) ≤ (2 : ℝ) ^ ((m + 30) ^ 2) := by
+            simp only [boss1W, Nat.cast_pow, Nat.cast_ofNat]
+            exact pow_le_pow_right₀ (by norm_num) (Nat.pow_le_pow_left (by omega) 2)
+          calc boss1A n * (boss1W n : ℝ)
+              ≤ 1 * (2 : ℝ) ^ ((m + 30) ^ 2) := mul_le_mul ha1 hw (by positivity) (by norm_num)
+            _ = (2 : ℝ) ^ ((m + 30) ^ 2) := one_mul _
+      _ = (m : ℝ) * (2 : ℝ) ^ ((m + 30) ^ 2) := by simp [Finset.sum_const, Nat.card_Icc]
+  have hdenom : boss1A (m + 1) * (boss1W (m + 1) : ℝ) =
+      (2 / 3 : ℝ) * (4 / 3 : ℝ) ^ (m + 30) * (2 : ℝ) ^ ((m + 30) ^ 2) := by
+    rw [ha_eq, hω_eq]
+    have h2pow : (2 : ℝ) ^ ((m + 31) ^ 2) = (2 : ℝ) * (4 : ℝ) ^ (m + 30) * (2 : ℝ) ^ ((m + 30) ^ 2) := by
+      have hexp : (m + 31) ^ 2 = (m + 30) ^ 2 + 2 * (m + 30) + 1 := by ring
+      rw [hexp, pow_add, pow_add, pow_one, pow_mul, show (2 : ℝ) ^ 2 = 4 by norm_num]
+      generalize (2 : ℝ) ^ ((m + 30) ^ 2) = A; ring
+    have h3pow : (3 : ℝ) ^ (m + 31) = (3 : ℝ) * (3 : ℝ) ^ (m + 30) := by
+      rw [show m + 31 = (m + 30) + 1 by omega, pow_succ]; ring
+    rw [h2pow, h3pow, div_pow, mul_inv]
+    generalize (2 : ℝ) ^ ((m + 30) ^ 2) = A; ring
+  rw [div_le_iff₀ hω_pos]
+  have hM_nn : 0 ≤ MBound boss1A boss1W m :=
+    Finset.sum_nonneg (fun n _ => by dsimp only [boss1A, boss1W]; positivity)
+  have hpi4 : Real.pi < 4 := Real.pi_lt_four
+  have hm_le : (m : ℝ) ≤ ((m + 30 : ℕ) : ℝ) := by exact_mod_cast (by omega : m ≤ m + 30)
+  have h1 : Real.pi * MBound boss1A boss1W m ≤ 4 * ((m + 30 : ℕ) : ℝ) * (2 : ℝ) ^ ((m + 30) ^ 2) := by
+    calc Real.pi * MBound boss1A boss1W m
+        ≤ 4 * MBound boss1A boss1W m := mul_le_mul_of_nonneg_right (le_of_lt hpi4) hM_nn
+      _ ≤ 4 * ((m : ℝ) * (2 : ℝ) ^ ((m + 30) ^ 2)) := mul_le_mul_of_nonneg_left hM_le (by norm_num)
+      _ ≤ 4 * (((m + 30 : ℕ) : ℝ) * (2 : ℝ) ^ ((m + 30) ^ 2)) := by gcongr
+      _ = 4 * ((m + 30 : ℕ) : ℝ) * (2 : ℝ) ^ ((m + 30) ^ 2) := by rw [mul_assoc]
+  have hcoef : 4 * ((m + 30 : ℕ) : ℝ) ≤ (1 / 4 : ℝ) * ((2 / 3 : ℝ) * (4 / 3 : ℝ) ^ (m + 30)) := by
+    linarith [h72 m]
+  calc Real.pi * MBound boss1A boss1W m
+      ≤ 4 * ((m + 30 : ℕ) : ℝ) * (2 : ℝ) ^ ((m + 30) ^ 2) := h1
+    _ ≤ ((1 / 4 : ℝ) * ((2 / 3 : ℝ) * (4 / 3 : ℝ) ^ (m + 30))) * (2 : ℝ) ^ ((m + 30) ^ 2) :=
+        mul_le_mul_of_nonneg_right hcoef (by positivity)
+    _ = boss1A (m + 1) / 4 * (boss1W (m + 1) : ℝ) := by
+        rw [show boss1A (m + 1) / 4 * (boss1W (m + 1) : ℝ) =
+              (boss1A (m + 1) * (boss1W (m + 1) : ℝ)) / 4 by ring, hdenom]
+        generalize (2 : ℝ) ^ ((m + 30) ^ 2) = A; ring
+
+set_option maxHeartbeats 400000 in
+/-- **Corollary 3.3(1d) — Infinite `p`-variation for EVERY `p > 0`:**
+For every `p > 0` and every `M : ℝ`, there exists a strictly increasing partition of `[0, 2π]`
+whose `p`-variation sum along `boss1Gamma` exceeds `M`. -/
+theorem boss1Gamma_infinite_p_variation :
+    ∀ p : ℝ, 0 < p → ∀ M : ℝ,
+      ∃ (N : ℕ) (t : Fin (N + 1) → ℝ),
+        (∀ i, t i ∈ Set.Icc (0 : ℝ) (2 * Real.pi)) ∧
+        StrictMono t ∧
+        M < ∑ i : Fin N, (euclNorm (boss1Gamma (t i.succ) - boss1Gamma (t i.castSucc))) ^ p := by
+  intro p hp M
+  obtain ⟨L, hL_pos, hL_lip⟩ := boss1PhiInv_lipschitz_on_image
+  -- Pick a single level `m : ℕ` large enough that `ω_{m+1} * (3 / (4 L) * a_{m+1}) ^ p > M`.
+  set c : ℝ := 3 / (4 * L)
+  have hc_pos : 0 < c := by positivity
+  have hcp_pos : 0 < c ^ p := Real.rpow_pos_of_pos hc_pos p
+  obtain ⟨K, hK⟩ := exists_nat_ge (2 * p)
+  obtain ⟨B, hB⟩ := exists_nat_ge (max M 0 / c ^ p + 1)
+  obtain ⟨m, hm_K, hm_B⟩ : ∃ m : ℕ, K ≤ m ∧ B ≤ m := ⟨max K B, le_max_left _ _, le_max_right _ _⟩
+  obtain ⟨ωm, hωm_def⟩ : ∃ ωm : ℕ, ωm = boss1W (m + 1) := ⟨boss1W (m + 1), rfl⟩
+  have hωm_pos : 0 < ωm := by rw [hωm_def]; dsimp only [boss1W]; positivity
+  have hωm_pos_r : (0 : ℝ) < (ωm : ℝ) := Nat.cast_pos.2 hωm_pos
+  -- Explicit strictly increasing partition of `[0, 2π]` with `ωm` half-periods of level `m + 1`.
+  let t : Fin (ωm + 1) → ℝ := fun i =>
+    (((i : ℕ) + (m + 1) : ℕ) * Real.pi - ((m + 1 : ℕ) : ℝ)) / (ωm : ℝ)
+  have ht_mem : ∀ i, t i ∈ Set.Icc (0 : ℝ) (2 * Real.pi) := by
+    intro i
+    have hpi3 : (3 : ℝ) < Real.pi := Real.pi_gt_three
+    have hm1_pos : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
+    constructor
+    · refine div_nonneg ?_ (le_of_lt hωm_pos_r)
+      have hge : ((m + 1 : ℕ) : ℝ) ≤ (((i : ℕ) + (m + 1) : ℕ) : ℝ) := by
+        exact_mod_cast Nat.le_add_left (m + 1) (i : ℕ)
+      nlinarith only [hge, hpi3, hm1_pos]
+    · rw [div_le_iff₀ hωm_pos_r]
+      have hi_le : (i : ℕ) ≤ ωm := Nat.lt_succ_iff.1 i.2
+      have hm_le_ω : m + 1 ≤ ωm := by
+        rw [hωm_def]
+        dsimp only [boss1W]
+        have hexp : m + 1 ≤ (m + 1 + 30) ^ 2 :=
+          le_trans (by omega : m + 1 ≤ m + 1 + 30) (Nat.le_self_pow (by decide : 2 ≠ 0) _)
+        exact le_trans (le_of_lt Nat.lt_two_pow_self) (Nat.pow_le_pow_right (by norm_num) hexp)
+      have hcast : (((i : ℕ) + (m + 1) : ℕ) : ℝ) ≤ 2 * (ωm : ℝ) := by
+        have hnat : (i : ℕ) + (m + 1) ≤ 2 * ωm := by omega
+        exact_mod_cast hnat
+      nlinarith only [hcast, Real.pi_pos, hm1_pos]
+  have ht_mono : StrictMono t := by
+    intro i j hij
+    dsimp only [t]
+    refine div_lt_div_of_pos_right ?_ hωm_pos_r
+    have hlt : (((i : ℕ) + (m + 1) : ℕ) : ℝ) < (((j : ℕ) + (m + 1) : ℕ) : ℝ) := by
+      exact_mod_cast Nat.add_lt_add_right hij (m + 1)
+    nlinarith only [hlt, Real.pi_pos]
+  -- Lower bound on each step `i : Fin ωm`.
+  have hstep_lower : ∀ i : Fin ωm,
+      c * boss1A (m + 1) ≤ euclNorm (boss1Gamma (t i.succ) - boss1Gamma (t i.castSucc)) := by
+    intro i
+    set θ₁ := t i.castSucc
+    set θ₂ := t i.succ
+    have hθ_diff : θ₂ - θ₁ = Real.pi / (ωm : ℝ) := by
+      dsimp only [θ₁, θ₂, t]
+      rw [Fin.val_succ, Fin.val_castSucc]
+      push_cast
+      ring
+    -- Split `boss1R` into partial sum `≤ m`, level `m + 1`, and tail `≥ m + 2`.
+    have hsplit : ∀ θ : ℝ,
+        boss1R θ = rPart 1 boss1A boss1W boss1Phase m θ +
+          boss1A (m + 1) * Real.cos ((ωm : ℝ) * θ + ((m + 1 : ℕ) : ℝ)) +
+          ∑' k : ℕ, boss1A (k + (m + 1) + 1) *
+            Real.cos ((boss1W (k + (m + 1) + 1) : ℝ) * θ + boss1Phase (k + (m + 1) + 1)) := by
+      intro θ
+      let f : ℕ → ℝ := fun n =>
+        boss1A (n + 1) * Real.cos ((boss1W (n + 1) : ℝ) * θ + boss1Phase (n + 1))
+      have hf_sum : Summable f :=
+        boss1A_summable_and_tsum.1.of_norm_bounded (fun n => by
+          rw [Real.norm_eq_abs]
+          dsimp only [f]
+          rw [abs_mul, abs_of_pos (by dsimp only [boss1A]; positivity)]
+          calc boss1A (n + 1) * |Real.cos _| ≤ boss1A (n + 1) * 1 :=
+                mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by dsimp only [boss1A]; positivity)
+            _ = boss1A (n + 1) := mul_one _)
+      have hts := hf_sum.sum_add_tsum_nat_add (m + 1)
+      rw [Finset.sum_range_succ] at hts
+      have hpart : 1 + ∑ k ∈ Finset.range m, f k = rPart 1 boss1A boss1W boss1Phase m θ := by
+        unfold rPart
+        apply congrArg (1 + ·)
+        refine Finset.sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
+        · intro k hk; rw [Finset.mem_Icc]; rw [Finset.mem_range] at hk; omega
+        · intro a _ b _ h; omega
+        · intro b hb; rw [Finset.mem_Icc] at hb; exact ⟨b - 1, Finset.mem_range.2 (by omega), by omega⟩
+        · intro k _; rfl
+      have htail : (∑' k : ℕ, f (k + (m + 1))) =
+          ∑' k : ℕ, boss1A (k + (m + 1) + 1) *
+            Real.cos ((boss1W (k + (m + 1) + 1) : ℝ) * θ + boss1Phase (k + (m + 1) + 1)) := rfl
+      have hfm : f m = boss1A (m + 1) * Real.cos ((ωm : ℝ) * θ + ((m + 1 : ℕ) : ℝ)) := by
+        dsimp only [f, boss1Phase]
+        rw [hωm_def]
+      unfold boss1R rLim
+      change 1 + ∑' n : ℕ, f n = _
+      rw [← hts, hfm, htail]
+      linarith [hpart]
+    -- Bound tail at any `θ` by `boss1A (m + 1) / 2`.
+    have htail_le : ∀ θ : ℝ,
+        |∑' k : ℕ, boss1A (k + (m + 1) + 1) *
+          Real.cos ((boss1W (k + (m + 1) + 1) : ℝ) * θ + boss1Phase (k + (m + 1) + 1))| ≤
+        boss1A (m + 1) / 2 := by
+      intro θ
+      have hgeom : Summable (fun k : ℕ => ((3 : ℝ)⁻¹) ^ k) :=
+        summable_geometric_of_lt_one (by norm_num) (by norm_num)
+      have ha_shift : (fun k : ℕ => boss1A (k + (m + 1) + 1)) =
+          (fun k : ℕ => (boss1A (m + 1) * (3 : ℝ)⁻¹) * ((3 : ℝ)⁻¹) ^ k) := by
+        funext k
+        dsimp only [boss1A]
+        rw [show k + (m + 1) + 1 + 30 = (m + 1 + 30) + 1 + k by omega, pow_add, pow_add, pow_one]
+      have ha_sum : Summable (fun k : ℕ => boss1A (k + (m + 1) + 1)) := by
+        rw [ha_shift]; exact hgeom.mul_left _
+      have ha_tsum : ∑' k : ℕ, boss1A (k + (m + 1) + 1) = boss1A (m + 1) / 2 := by
+        rw [ha_shift, tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
+        ring
+      have hterm : ∀ k : ℕ,
+          ‖boss1A (k + (m + 1) + 1) *
+            Real.cos ((boss1W (k + (m + 1) + 1) : ℝ) * θ + boss1Phase (k + (m + 1) + 1))‖ ≤
+          boss1A (k + (m + 1) + 1) := by
+        intro k
+        rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by dsimp only [boss1A]; positivity)]
+        calc boss1A (k + (m + 1) + 1) * |Real.cos _| ≤ boss1A (k + (m + 1) + 1) * 1 :=
+              mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by dsimp only [boss1A]; positivity)
+          _ = boss1A (k + (m + 1) + 1) := mul_one _
+      rw [← Real.norm_eq_abs, ← ha_tsum]
+      have hfs := ha_sum.of_norm_bounded hterm
+      exact (norm_tsum_le_tsum_norm hfs.norm).trans (hfs.norm.tsum_le_tsum hterm ha_sum)
+    -- Bound low-frequency change by `boss1A (m + 1) / 4`.
+    have hlow : |rPart 1 boss1A boss1W boss1Phase m θ₂ - rPart 1 boss1A boss1W boss1Phase m θ₁| ≤
+        boss1A (m + 1) / 4 := by
+      have ha_nn : ∀ n ≥ 1, 0 ≤ boss1A n := fun n _ => by dsimp only [boss1A]; positivity
+      have h1 := abs_rPart_sub_le (R₀ := 1) (ω := boss1W) (φ := boss1Phase) ha_nn m θ₂ θ₁
+      rw [hθ_diff, abs_of_pos (div_pos Real.pi_pos hωm_pos_r)] at h1
+      have h2 : MBound boss1A boss1W m * (Real.pi / (ωm : ℝ)) =
+          Real.pi * MBound boss1A boss1W m / (boss1W (m + 1) : ℝ) := by
+        rw [hωm_def]; ring
+      rw [h2] at h1
+      exact h1.trans (boss1_low_freq_bound m)
+    -- Exact swing of level `m + 1` cosine: `|cos₂ - cos₁| = 2`.
+    have hcos_swing :
+        |Real.cos ((ωm : ℝ) * θ₂ + ((m + 1 : ℕ) : ℝ)) -
+         Real.cos ((ωm : ℝ) * θ₁ + ((m + 1 : ℕ) : ℝ))| = 2 := by
+      have ha1 : (ωm : ℝ) * θ₁ + ((m + 1 : ℕ) : ℝ) = (((i : ℕ) + (m + 1) : ℕ) : ℝ) * Real.pi := by
+        dsimp only [θ₁, t]
+        rw [mul_div_cancel₀ _ (ne_of_gt hωm_pos_r), Fin.val_castSucc]
+        ring
+      have ha2 : (ωm : ℝ) * θ₂ + ((m + 1 : ℕ) : ℝ) = ((((i : ℕ) + (m + 1)) + 1 : ℕ) : ℝ) * Real.pi := by
+        dsimp only [θ₂, t]
+        rw [mul_div_cancel₀ _ (ne_of_gt hωm_pos_r)]
+        have hnat : ((i.succ : ℕ) + (m + 1)) = ((i : ℕ) + (m + 1)) + 1 := by
+          rw [Fin.val_succ]; omega
+        rw [hnat]; push_cast; ring
+      rw [ha1, ha2, Real.cos_nat_mul_pi, Real.cos_nat_mul_pi, pow_succ]
+      set sgn : ℝ := (-1 : ℝ) ^ ((i : ℕ) + (m + 1))
+      have hsgn : |sgn| = 1 := by
+        dsimp only [sgn]; rw [abs_pow, abs_neg, abs_one, one_pow]
+      calc |sgn * (-1) - sgn| = |sgn * (-2)| := by ring_nf
+        _ = |sgn| * |-2| := abs_mul _ _
+        _ = 2 := by rw [hsgn]; norm_num
+    -- Combine into `|boss1R θ₂ - boss1R θ₁| ≥ (3/4) * boss1A (m + 1)`.
+    have hR_swing : (3 / 4 : ℝ) * boss1A (m + 1) ≤ |boss1R θ₂ - boss1R θ₁| := by
+      set Ldiff := rPart 1 boss1A boss1W boss1Phase m θ₂ - rPart 1 boss1A boss1W boss1Phase m θ₁
+      set Mdiff := boss1A (m + 1) * (Real.cos ((ωm : ℝ) * θ₂ + ((m + 1 : ℕ) : ℝ)) -
+                    Real.cos ((ωm : ℝ) * θ₁ + ((m + 1 : ℕ) : ℝ)))
+      set T₁ := ∑' k : ℕ, boss1A (k + (m + 1) + 1) *
+          Real.cos ((boss1W (k + (m + 1) + 1) : ℝ) * θ₁ + boss1Phase (k + (m + 1) + 1))
+      set T₂ := ∑' k : ℕ, boss1A (k + (m + 1) + 1) *
+          Real.cos ((boss1W (k + (m + 1) + 1) : ℝ) * θ₂ + boss1Phase (k + (m + 1) + 1))
+      have htot : boss1R θ₂ - boss1R θ₁ = Mdiff + (Ldiff + (T₂ - T₁)) := by
+        rw [hsplit θ₂, hsplit θ₁]; dsimp only [Ldiff, Mdiff, T₁, T₂]; ring
+      have hM : |Mdiff| = 2 * boss1A (m + 1) := by
+        dsimp only [Mdiff]
+        rw [abs_mul, abs_of_pos (by dsimp only [boss1A]; positivity), hcos_swing, mul_comm]
+      have hT : |T₂ - T₁| ≤ boss1A (m + 1) := by
+        calc |T₂ - T₁| ≤ |T₂| + |T₁| := abs_sub _ _
+          _ ≤ boss1A (m + 1) / 2 + boss1A (m + 1) / 2 := add_le_add (htail_le θ₂) (htail_le θ₁)
+          _ = boss1A (m + 1) := by ring
+      have hpert : |Ldiff + (T₂ - T₁)| ≤ (5 / 4 : ℝ) * boss1A (m + 1) := by
+        calc |Ldiff + (T₂ - T₁)| ≤ |Ldiff| + |T₂ - T₁| := abs_add_le _ _
+          _ ≤ boss1A (m + 1) / 4 + boss1A (m + 1) := add_le_add hlow hT
+          _ = (5 / 4 : ℝ) * boss1A (m + 1) := by ring
+      have hrev : |Mdiff| - |Ldiff + (T₂ - T₁)| ≤ |Mdiff + (Ldiff + (T₂ - T₁))| := by
+        have := abs_add_le (Mdiff + (Ldiff + (T₂ - T₁))) (-(Ldiff + (T₂ - T₁)))
+        rw [add_neg_cancel_right, abs_neg] at this
+        linarith
+      rw [htot]
+      linarith
+    -- Reverse triangle inequality on polar points + `boss1PhiInv` Lipschitzness!
+    have hp₁ : boss1R θ₁ • e_r θ₁ ∈ disk (5 / 4) :=
+      mem_disk_polar (by linarith [(boss1R_bounds θ₁).2.1]) (boss1R_bounds θ₁).2.2 θ₁
+    have hp₂ : boss1R θ₂ • e_r θ₂ ∈ disk (5 / 4) :=
+      mem_disk_polar (by linarith [(boss1R_bounds θ₂).2.1]) (boss1R_bounds θ₂).2.2 θ₂
+    have heucl_pol : |boss1R θ₂ - boss1R θ₁| ≤ euclNorm (boss1R θ₂ • e_r θ₂ - boss1R θ₁ • e_r θ₁) := by
+      have h1 : euclNorm (boss1R θ₁ • e_r θ₁) = boss1R θ₁ := by
+        rw [euclNorm_smul (by linarith [(boss1R_bounds θ₁).2.1])]
+        have : euclNorm (e_r θ₁) = 1 := by unfold euclNorm e_r; rw [Real.cos_sq_add_sin_sq, Real.sqrt_one]
+        rw [this, mul_one]
+      have h2 : euclNorm (boss1R θ₂ • e_r θ₂) = boss1R θ₂ := by
+        rw [euclNorm_smul (by linarith [(boss1R_bounds θ₂).2.1])]
+        have : euclNorm (e_r θ₂) = 1 := by unfold euclNorm e_r; rw [Real.cos_sq_add_sin_sq, Real.sqrt_one]
+        rw [this, mul_one]
+      calc |boss1R θ₂ - boss1R θ₁|
+          = |euclNorm (boss1R θ₂ • e_r θ₂) - euclNorm (boss1R θ₁ • e_r θ₁)| := by rw [h1, h2]
+        _ ≤ euclNorm (boss1R θ₂ • e_r θ₂ - boss1R θ₁ • e_r θ₁) := abs_euclNorm_sub_le _ _
+    have hlip := hL_lip _ hp₂ _ hp₁
+    have hcomb : (3 / 4 : ℝ) * boss1A (m + 1) ≤ L * euclNorm (boss1Gamma θ₂ - boss1Gamma θ₁) :=
+      hR_swing.trans (heucl_pol.trans hlip)
+    calc c * boss1A (m + 1) = ((3 / 4 : ℝ) * boss1A (m + 1)) / L := by dsimp only [c]; ring
+      _ ≤ (L * euclNorm (boss1Gamma θ₂ - boss1Gamma θ₁)) / L := div_le_div_of_nonneg_right hcomb (le_of_lt hL_pos)
+      _ = euclNorm (boss1Gamma θ₂ - boss1Gamma θ₁) := mul_div_cancel_left₀ _ (ne_of_gt hL_pos)
+  -- Sum over all `ωm` steps and show `ωm * (c * a_{m+1})^p > M`.
+  refine ⟨ωm, t, ht_mem, ht_mono, ?_⟩
+  have hsum_ge : (ωm : ℝ) * (c * boss1A (m + 1)) ^ p ≤
+      ∑ i : Fin ωm, (euclNorm (boss1Gamma (t i.succ) - boss1Gamma (t i.castSucc))) ^ p := by
+    calc (ωm : ℝ) * (c * boss1A (m + 1)) ^ p
+        = ∑ _i : Fin ωm, (c * boss1A (m + 1)) ^ p := by
+            rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      _ ≤ ∑ i : Fin ωm, (euclNorm (boss1Gamma (t i.succ) - boss1Gamma (t i.castSucc))) ^ p := by
+          refine Finset.sum_le_sum (fun i _ => ?_)
+          exact Real.rpow_le_rpow (by dsimp only [boss1A]; positivity) (hstep_lower i) (le_of_lt hp)
+  have hbig : M < (ωm : ℝ) * (c * boss1A (m + 1)) ^ p := by
+    set d : ℕ := m + 31
+    have hd_ge_K : K ≤ d := by dsimp only [d]; omega
+    have hd_ge_B : B ≤ d := by dsimp only [d]; omega
+    have hω_eq : (ωm : ℝ) = (2 : ℝ) ^ (d ^ 2) := by
+      rw [hωm_def]
+      change ((2 ^ (d ^ 2) : ℕ) : ℝ) = (2 : ℝ) ^ (d ^ 2)
+      rw [Nat.cast_pow, Nat.cast_ofNat]
+    have ha_eq : boss1A (m + 1) = ((3 : ℝ) ^ d)⁻¹ := by
+      change ((3 : ℝ)⁻¹) ^ d = ((3 : ℝ) ^ d)⁻¹
+      rw [inv_pow]
+    have h3p : ((3 : ℝ) ^ d) ^ p ≤ (2 : ℝ) ^ (K * d) := by
+      have h3_le : (3 : ℝ) ^ d ≤ (2 : ℝ) ^ (2 * d) := by
+        rw [pow_mul]
+        exact pow_le_pow_left₀ (by norm_num) (by norm_num : (3 : ℝ) ≤ (2 : ℝ) ^ 2) d
+      calc ((3 : ℝ) ^ d) ^ p
+          ≤ ((2 : ℝ) ^ (2 * d)) ^ p := Real.rpow_le_rpow (by positivity) h3_le (le_of_lt hp)
+        _ = (2 : ℝ) ^ ((2 * d : ℕ) * p) := by rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
+        _ ≤ (2 : ℝ) ^ ((K * d : ℕ) : ℝ) := by
+            refine Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_
+            push_cast
+            have hd_nn : (0 : ℝ) ≤ (d : ℝ) := Nat.cast_nonneg d
+            nlinarith only [hK, hd_nn]
+        _ = (2 : ℝ) ^ (K * d) := Real.rpow_natCast 2 (K * d)
+    have hratio : (d : ℝ) ≤ (ωm : ℝ) * (boss1A (m + 1)) ^ p := by
+      rw [hω_eq, ha_eq, Real.inv_rpow (by positivity), ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+      have h2d : (d : ℝ) ≤ (2 : ℝ) ^ d := by exact_mod_cast le_of_lt (Nat.lt_two_pow_self (n := d))
+      have hexp : d + K * d ≤ d ^ 2 := by
+        have h1 : d + K * d = (K + 1) * d := by ring
+        have h2 : K + 1 ≤ d := by dsimp only [d]; omega
+        nlinarith only [h1, h2]
+      calc (d : ℝ) * ((3 : ℝ) ^ d) ^ p
+          ≤ (2 : ℝ) ^ d * (2 : ℝ) ^ (K * d) := mul_le_mul h2d h3p (by positivity) (by positivity)
+        _ = (2 : ℝ) ^ (d + K * d) := (pow_add _ _ _).symm
+        _ ≤ (2 : ℝ) ^ (d ^ 2) := pow_le_pow_right₀ (by norm_num) hexp
+    have hd_gt : max M 0 / c ^ p < (d : ℝ) := by
+      have hBd : (B : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd_ge_B
+      linarith
+    have hprod_gt : max M 0 < c ^ p * (d : ℝ) := by
+      have := (div_lt_iff₀ hcp_pos).1 hd_gt
+      linarith
+    have hrpow_mul : (c * boss1A (m + 1)) ^ p = c ^ p * (boss1A (m + 1)) ^ p :=
+      Real.mul_rpow (le_of_lt hc_pos) (by dsimp only [boss1A]; positivity)
+    rw [hrpow_mul]
+    have h1 : c ^ p * (d : ℝ) ≤ (ωm : ℝ) * (c ^ p * (boss1A (m + 1)) ^ p) := by
+      calc c ^ p * (d : ℝ) ≤ c ^ p * ((ωm : ℝ) * (boss1A (m + 1)) ^ p) :=
+            mul_le_mul_of_nonneg_left hratio (le_of_lt hcp_pos)
+        _ = (ωm : ℝ) * (c ^ p * (boss1A (m + 1)) ^ p) := by ring
+    linarith [le_max_left M 0]
+  exact lt_of_lt_of_le hbig hsum_ge
+
+/-! ## Boss #2 Spiral Arm Geometry, Distinct Side Lengths, Zero Area, and Infinite `p`-Variation -/
+
+/-- Left inverse identity for `boss2Phi` (completing global bijectivity together with `boss2Phi_rightInv`). -/
+theorem boss2Phi_leftInv (p : Pt) : boss2PhiInv (boss2Phi p) = p := by
+  apply Prod.ext <;> dsimp [boss2Phi, boss2PhiInv] <;> ring
+
+/-- Warped logarithmic spiral arm `γ_{B2}(θ) = Φ_{B2}((1 / ln(θ + 3)) e_r(θ))` for `θ ≥ 0`. -/
+noncomputable def boss2Spiral (θ : ℝ) : Pt := boss2Phi (boss2LogG θ • e_r θ)
+
+/-- **Corollary 4.2(1a) — Continuous injective spiral embedding without self-intersections:**
+`boss2Spiral` is continuous and injective on `[0, ∞)` (and avoids `(0, 0)`). -/
+theorem boss2Spiral_embedding :
+    ContinuousOn boss2Spiral (Set.Ici (0 : ℝ)) ∧
+    Set.InjOn boss2Spiral (Set.Ici (0 : ℝ)) ∧
+    ∀ θ ≥ (0 : ℝ), boss2Spiral θ ≠ 0 := by
+  have hcont_phi : Continuous boss2Phi := by unfold boss2Phi; fun_prop
+  have hcont_er : Continuous e_r := by unfold e_r; fun_prop
+  have hcont_g : ContinuousOn boss2LogG (Set.Ici (0 : ℝ)) := fun θ hθ =>
+    (hasDerivAt_boss2LogG hθ).continuousAt.continuousWithinAt
+  have hcont : ContinuousOn boss2Spiral (Set.Ici (0 : ℝ)) :=
+    hcont_phi.comp_continuousOn (hcont_g.smul hcont_er.continuousOn)
+  have hinj : Set.InjOn boss2Spiral (Set.Ici (0 : ℝ)) := by
+    intro θ₁ h₁ θ₂ h₂ hEq
+    have hpol : boss2LogG θ₁ • e_r θ₁ = boss2LogG θ₂ • e_r θ₂ := by
+      have := congrArg boss2PhiInv hEq
+      simpa only [boss2Spiral, boss2Phi_leftInv] using this
+    have hg1 : 0 < boss2LogG θ₁ := boss2LogG_pos h₁
+    have hg2 : 0 < boss2LogG θ₂ := boss2LogG_pos h₂
+    have hg_eq : boss2LogG θ₁ = boss2LogG θ₂ := by
+      have h1 : euclNorm (boss2LogG θ₁ • e_r θ₁) = boss2LogG θ₁ := by
+        rw [euclNorm_smul (le_of_lt hg1)]
+        have : euclNorm (e_r θ₁) = 1 := by unfold euclNorm e_r; rw [Real.cos_sq_add_sin_sq, Real.sqrt_one]
+        rw [this, mul_one]
+      have h2 : euclNorm (boss2LogG θ₂ • e_r θ₂) = boss2LogG θ₂ := by
+        rw [euclNorm_smul (le_of_lt hg2)]
+        have : euclNorm (e_r θ₂) = 1 := by unfold euclNorm e_r; rw [Real.cos_sq_add_sin_sq, Real.sqrt_one]
+        rw [this, mul_one]
+      rw [← h1, ← h2, hpol]
+    exact boss2LogG_strictAnti.injOn h₁ h₂ hg_eq
+  have hnz : ∀ θ ≥ (0 : ℝ), boss2Spiral θ ≠ 0 := by
+    intro θ hθ h0
+    have hpol : boss2LogG θ • e_r θ = 0 := by
+      have := congrArg boss2PhiInv h0
+      simpa only [boss2Spiral, boss2Phi_leftInv, boss2PhiInv_zero] using this
+    have hg : 0 < boss2LogG θ := boss2LogG_pos hθ
+    have hnorm : euclNorm (boss2LogG θ • e_r θ) = boss2LogG θ := by
+      rw [euclNorm_smul (le_of_lt hg)]
+      have : euclNorm (e_r θ) = 1 := by unfold euclNorm e_r; rw [Real.cos_sq_add_sin_sq, Real.sqrt_one]
+      rw [this, mul_one]
+    rw [hpol] at hnorm
+    have hzero : euclNorm (0 : Pt) = 0 := by unfold euclNorm; norm_num
+    linarith
+  exact ⟨hcont, hinj, hnz⟩
+
+/-- **Corollary 4.2(1b) — Zero 2D Lebesgue measure:**
+The warped logarithmic spiral arm together with its limit point `{0}` has planar Lebesgue measure `0`. -/
+theorem boss2Spiral_measure_zero :
+    volume (boss2Spiral '' Set.Ici (0 : ℝ) ∪ {(0 : Pt)}) = 0 := by
+  let L : Set Pt := Set.Ici (0 : ℝ) ×ˢ {(0 : ℝ)}
+  have hL_zero : volume L = 0 := by
+    rw [Measure.volume_eq_prod ℝ ℝ, Measure.prod_prod, Real.volume_singleton, mul_zero]
+  let Ψ : Pt → Pt := fun p => boss2Spiral p.1
+  have hΨ_diff : DifferentiableOn ℝ Ψ L := by
+    intro p hp
+    have hp1 : 0 ≤ p.1 := hp.1
+    have h1 : HasFDerivAt (fun q : Pt => q.1) (ContinuousLinearMap.fst ℝ ℝ ℝ) p :=
+      (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt
+    have hg : HasDerivAt boss2LogG (boss2LogGDeriv p.1) p.1 := hasDerivAt_boss2LogG hp1
+    have hcos : HasDerivAt Real.cos (-Real.sin p.1) p.1 := Real.hasDerivAt_cos p.1
+    have hsin : HasDerivAt Real.sin (Real.cos p.1) p.1 := Real.hasDerivAt_sin p.1
+    have hpol1 : HasDerivAt (fun θ => boss2LogG θ * Real.cos θ)
+        (boss2LogGDeriv p.1 * Real.cos p.1 + boss2LogG p.1 * (-Real.sin p.1)) p.1 := hg.mul hcos
+    have hpol2 : HasDerivAt (fun θ => boss2LogG θ * Real.sin θ)
+        (boss2LogGDeriv p.1 * Real.sin p.1 + boss2LogG p.1 * Real.cos p.1) p.1 := hg.mul hsin
+    have hpol_d : DifferentiableAt ℝ (fun θ => boss2LogG θ • e_r θ) p.1 :=
+      (hpol1.differentiableAt).prodMk (hpol2.differentiableAt)
+    have hsp_d : DifferentiableAt ℝ boss2Spiral p.1 :=
+      (hasFDerivAt_boss2Phi _).differentiableAt.comp p.1 hpol_d
+    exact (hsp_d.comp p h1.differentiableAt).differentiableWithinAt
+  have himg_zero : volume (Ψ '' L) = 0 :=
+    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume hΨ_diff hL_zero
+  have heq : boss2Spiral '' Set.Ici (0 : ℝ) = Ψ '' L := by
+    ext q
+    constructor
+    · rintro ⟨θ, hθ, rfl⟩
+      exact ⟨(θ, 0), ⟨hθ, rfl⟩, rfl⟩
+    · rintro ⟨⟨θ, _⟩, ⟨hθ, _⟩, rfl⟩
+      exact ⟨θ, hθ, rfl⟩
+  have hzero_pt : volume ({(0 : Pt)} : Set Pt) = 0 := by
+    have hs : ({(0 : Pt)} : Set Pt) = {(0 : ℝ)} ×ˢ {(0 : ℝ)} := by
+      ext ⟨x, y⟩; simp [Prod.ext_iff]
+    rw [hs, Measure.volume_eq_prod ℝ ℝ, Measure.prod_prod, Real.volume_singleton, mul_zero]
+  rw [heq]
+  exact measure_union_null himg_zero hzero_pt
+
+/-- Explicit Lipschitz bound for `boss2PhiInv` on `boss2Phi(disk 1)`:
+`‖p₁ - p₂‖₂ ≤ 10 ‖boss2Phi p₁ - boss2Phi p₂‖₂`. -/
+lemma boss2PhiInv_lipschitz_on_disk1 {p₁ p₂ : Pt} (hp₁ : p₁ ∈ disk 1) (hp₂ : p₂ ∈ disk 1) :
+    euclNorm (p₁ - p₂) ≤ 10 * euclNorm (boss2Phi p₁ - boss2Phi p₂) := by
+  have hq_box : ∀ p ∈ disk 1, |(boss2Phi p).1| ≤ 2 ∧ |(boss2Phi p).2| ≤ 2 := by
+    intro p hp
+    have hnorm : ‖p‖ ≤ 1 := (norm_le_euclNorm p).trans ((mem_disk_iff_euclNorm zero_le_one).1 hp)
+    have hp1 : |p.1| ≤ 1 := (abs_fst_le_norm p).trans hnorm
+    have hp2 : |p.2| ≤ 1 := (abs_snd_le_norm p).trans hnorm
+    have hp2sq : p.2 ^ 2 ≤ 1 := by rw [← sq_abs p.2]; nlinarith [abs_nonneg p.2]
+    set u := p.1 + (1 / 5 : ℝ) * p.2 ^ 2
+    have hu : |u| ≤ 6 / 5 := by
+      calc |u| ≤ |p.1| + |(1 / 5 : ℝ) * p.2 ^ 2| := abs_add_le _ _
+        _ = |p.1| + (1 / 5 : ℝ) * p.2 ^ 2 := by
+              rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 5), abs_of_nonneg (sq_nonneg p.2)]
+        _ ≤ 1 + 1 / 5 := by linarith
+        _ = 6 / 5 := by norm_num
+    have husq : u ^ 2 ≤ 36 / 25 := by rw [← sq_abs u]; nlinarith [abs_nonneg u]
+    have hv : |p.2 + (3 / 20 : ℝ) * u ^ 2| ≤ 2 := by
+      calc |p.2 + (3 / 20 : ℝ) * u ^ 2|
+          ≤ |p.2| + |(3 / 20 : ℝ) * u ^ 2| := abs_add_le _ _
+        _ = |p.2| + (3 / 20 : ℝ) * u ^ 2 := by
+              rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 20), abs_of_nonneg (sq_nonneg u)]
+        _ ≤ 1 + (3 / 20 : ℝ) * (36 / 25) := by linarith
+        _ ≤ 2 := by norm_num
+    exact ⟨by dsimp [boss2Phi]; linarith, hv⟩
+  set q₁ := boss2Phi p₁
+  set q₂ := boss2Phi p₂
+  obtain ⟨hq11, hq12⟩ := hq_box p₁ hp₁
+  obtain ⟨hq21, hq22⟩ := hq_box p₂ hp₂
+  have hd1 : |q₁.1 - q₂.1| ≤ ‖q₁ - q₂‖ := abs_fst_le_norm (q₁ - q₂)
+  have hd2 : |q₁.2 - q₂.2| ≤ ‖q₁ - q₂‖ := abs_snd_le_norm (q₁ - q₂)
+  set y₁ := q₁.2 - (3 / 20 : ℝ) * q₁.1 ^ 2
+  set y₂ := q₂.2 - (3 / 20 : ℝ) * q₂.1 ^ 2
+  have hy1 : |y₁| ≤ 3 := by
+    have hsq : q₁.1 ^ 2 ≤ 4 := by rw [← sq_abs q₁.1]; nlinarith [abs_nonneg q₁.1]
+    calc |y₁| ≤ |q₁.2| + |(3 / 20 : ℝ) * q₁.1 ^ 2| := abs_sub _ _
+      _ = |q₁.2| + (3 / 20 : ℝ) * q₁.1 ^ 2 := by
+            rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 20), abs_of_nonneg (sq_nonneg q₁.1)]
+      _ ≤ 2 + (3 / 20 : ℝ) * 4 := by linarith
+      _ ≤ 3 := by norm_num
+  have hy2 : |y₂| ≤ 3 := by
+    have hsq : q₂.1 ^ 2 ≤ 4 := by rw [← sq_abs q₂.1]; nlinarith [abs_nonneg q₂.1]
+    calc |y₂| ≤ |q₂.2| + |(3 / 20 : ℝ) * q₂.1 ^ 2| := abs_sub _ _
+      _ = |q₂.2| + (3 / 20 : ℝ) * q₂.1 ^ 2 := by
+            rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 20), abs_of_nonneg (sq_nonneg q₂.1)]
+      _ ≤ 2 + (3 / 20 : ℝ) * 4 := by linarith
+      _ ≤ 3 := by norm_num
+  have hy_diff : |y₁ - y₂| ≤ 2 * ‖q₁ - q₂‖ := by
+    have hsplit : y₁ - y₂ = (q₁.2 - q₂.2) - (3 / 20 : ℝ) * ((q₁.1 + q₂.1) * (q₁.1 - q₂.1)) := by
+      dsimp [y₁, y₂]; ring
+    rw [hsplit]
+    have hsum : |q₁.1 + q₂.1| ≤ 4 := (abs_add_le _ _).trans (by linarith)
+    calc |(q₁.2 - q₂.2) - (3 / 20 : ℝ) * ((q₁.1 + q₂.1) * (q₁.1 - q₂.1))|
+        ≤ |q₁.2 - q₂.2| + (3 / 20 : ℝ) * (|q₁.1 + q₂.1| * |q₁.1 - q₂.1|) := by
+          have := abs_sub (q₁.2 - q₂.2) ((3 / 20 : ℝ) * ((q₁.1 + q₂.1) * (q₁.1 - q₂.1)))
+          rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 20)] at this
+          exact this
+      _ ≤ ‖q₁ - q₂‖ + (3 / 20 : ℝ) * (4 * ‖q₁ - q₂‖) := by
+          have hmul : |q₁.1 + q₂.1| * |q₁.1 - q₂.1| ≤ 4 * ‖q₁ - q₂‖ :=
+            mul_le_mul hsum hd1 (abs_nonneg _) (by norm_num)
+          linarith
+      _ ≤ 2 * ‖q₁ - q₂‖ := by linarith [norm_nonneg (q₁ - q₂)]
+  have hx_diff : |(q₁.1 - (1 / 5 : ℝ) * y₁ ^ 2) - (q₂.1 - (1 / 5 : ℝ) * y₂ ^ 2)| ≤ 5 * ‖q₁ - q₂‖ := by
+    have hsplit : (q₁.1 - (1 / 5 : ℝ) * y₁ ^ 2) - (q₂.1 - (1 / 5 : ℝ) * y₂ ^ 2) =
+        (q₁.1 - q₂.1) - (1 / 5 : ℝ) * ((y₁ + y₂) * (y₁ - y₂)) := by ring
+    rw [hsplit]
+    have hsum : |y₁ + y₂| ≤ 6 := (abs_add_le _ _).trans (by linarith)
+    calc |(q₁.1 - q₂.1) - (1 / 5 : ℝ) * ((y₁ + y₂) * (y₁ - y₂))|
+        ≤ |q₁.1 - q₂.1| + (1 / 5 : ℝ) * (|y₁ + y₂| * |y₁ - y₂|) := by
+          have := abs_sub (q₁.1 - q₂.1) ((1 / 5 : ℝ) * ((y₁ + y₂) * (y₁ - y₂)))
+          rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 5)] at this
+          exact this
+      _ ≤ ‖q₁ - q₂‖ + (1 / 5 : ℝ) * (6 * (2 * ‖q₁ - q₂‖)) := by
+          have hmul : |y₁ + y₂| * |y₁ - y₂| ≤ 6 * (2 * ‖q₁ - q₂‖) :=
+            mul_le_mul hsum hy_diff (abs_nonneg _) (by norm_num)
+          linarith
+      _ ≤ 5 * ‖q₁ - q₂‖ := by linarith [norm_nonneg (q₁ - q₂)]
+  have hnorm_inv : ‖p₁ - p₂‖ ≤ 5 * ‖q₁ - q₂‖ := by
+    have hp1_eq : p₁ = boss2PhiInv q₁ := (boss2Phi_leftInv p₁).symm
+    have hp2_eq : p₂ = boss2PhiInv q₂ := (boss2Phi_leftInv p₂).symm
+    rw [hp1_eq, hp2_eq, norm_pt_eq]
+    exact max_le hx_diff (hy_diff.trans (by linarith [norm_nonneg (q₁ - q₂)]))
+  calc euclNorm (p₁ - p₂) ≤ 2 * ‖p₁ - p₂‖ := euclNorm_le_two_mul_norm _
+    _ ≤ 10 * ‖q₁ - q₂‖ := by linarith
+    _ ≤ 10 * euclNorm (q₁ - q₂) := mul_le_mul_of_nonneg_left (norm_le_euclNorm _) (by norm_num)
+
+/-- **Corollary 4.2(1c) — Infinite `p`-variation for EVERY `p > 0`:**
+For every `p > 0` and every `M : ℝ`, there exists a strictly increasing partition of `[0, ∞)`
+whose `p`-variation sum along `boss2Spiral` exceeds `M`. -/
+theorem boss2Spiral_infinite_p_variation :
+    ∀ p : ℝ, 0 < p → ∀ M : ℝ,
+      ∃ (N : ℕ) (t : Fin (N + 1) → ℝ),
+        (∀ i, 0 ≤ t i) ∧
+        StrictMono t ∧
+        M < ∑ i : Fin N, (euclNorm (boss2Spiral (t i.succ) - boss2Spiral (t i.castSucc))) ^ p := by
+  intro p hp M
+  obtain ⟨K, hKp⟩ := exists_nat_ge p
+  have hK1 : 1 ≤ max K 1 := le_max_right K 1
+  set K' : ℕ := max K 1
+  have hK'_pos : (0 : ℝ) < (K' : ℝ) := by positivity
+  have hp_le_K' : p ≤ (K' : ℝ) := hKp.trans (by exact_mod_cast le_max_left K 1)
+  -- Key elementary bound: `(ln x)^p ≤ K'^K' * x` for all `x ≥ e`.
+  have hlog_pow : ∀ x : ℝ, Real.exp 1 ≤ x → (Real.log x) ^ p ≤ (K' : ℝ) ^ K' * x := by
+    intro x hx
+    have hx_pos : 0 < x := lt_of_lt_of_le (Real.exp_pos 1) hx
+    have hlog_ge1 : 1 ≤ Real.log x := by
+      have := Real.log_le_log (Real.exp_pos 1) hx
+      rwa [Real.log_exp] at this
+    have hlog_le : Real.log x ≤ (K' : ℝ) * x ^ ((K' : ℝ)⁻¹) := by
+      have h1 := Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos hx_pos ((K' : ℝ)⁻¹))
+      rw [Real.log_rpow hx_pos] at h1
+      have h2 : (K' : ℝ)⁻¹ * Real.log x ≤ x ^ ((K' : ℝ)⁻¹) := by linarith
+      have h3 := mul_le_mul_of_nonneg_left h2 (le_of_lt hK'_pos)
+      rw [← mul_assoc, mul_inv_cancel₀ (ne_of_gt hK'_pos), one_mul] at h3
+      exact h3
+    calc (Real.log x) ^ p
+        ≤ (Real.log x) ^ (K' : ℝ) := Real.rpow_le_rpow_of_exponent_le hlog_ge1 hp_le_K'
+      _ = (Real.log x) ^ K' := Real.rpow_natCast _ K'
+      _ ≤ ((K' : ℝ) * x ^ ((K' : ℝ)⁻¹)) ^ K' :=
+          pow_le_pow_left₀ (by linarith) hlog_le K'
+      _ = (K' : ℝ) ^ K' * (x ^ ((K' : ℝ)⁻¹)) ^ K' := mul_pow _ _ _
+      _ = (K' : ℝ) ^ K' * x := by
+          rw [← Real.rpow_natCast (x ^ ((K' : ℝ)⁻¹)) K', ← Real.rpow_mul (le_of_lt hx_pos),
+              inv_mul_cancel₀ (ne_of_gt hK'_pos), Real.rpow_one]
+  -- Pick `N : ℕ` so that the harmonic comparison exceeds `M`.
+  set C : ℝ := (1 / 5 : ℝ) ^ p / (8 * (K' : ℝ) ^ K')
+  have hC_pos : 0 < C := by positivity
+  have htend := (Filter.Tendsto.const_mul_atTop hC_pos Real.tendsto_sum_range_one_div_nat_succ_atTop)
+  obtain ⟨N, hN⟩ := (Filter.tendsto_atTop.1 htend (M + 1)).exists
+  let t : Fin (N + 1) → ℝ := fun i => (i : ℕ) * Real.pi
+  refine ⟨N, t, fun i => by dsimp [t]; positivity, fun i j hij => ?_, ?_⟩
+  · dsimp [t]
+    have hlt : ((i : ℕ) : ℝ) < ((j : ℕ) : ℝ) := Nat.cast_lt.2 hij
+    exact mul_lt_mul_of_pos_right hlt Real.pi_pos
+  -- Lower-bound each step `k` on the opposite-ray partition `t_k = k * π`.
+  have hstep : ∀ i : Fin N,
+      C * (1 / ((i : ℕ) + 1 : ℝ)) ≤
+        (euclNorm (boss2Spiral (t i.succ) - boss2Spiral (t i.castSucc))) ^ p := by
+    intro i
+    set k : ℕ := i.1
+    have h1 : 0 ≤ t i.castSucc := by dsimp [t]; positivity
+    have h2 : 0 ≤ t i.succ := by dsimp [t]; positivity
+    have hg1_pos : 0 < boss2LogG (t i.castSucc) := boss2LogG_pos h1
+    have hg2_pos : 0 < boss2LogG (t i.succ) := boss2LogG_pos h2
+    have hg1_le1 : boss2LogG (t i.castSucc) ≤ 1 := le_of_lt (inv_lt_one_of_one_lt₀ (log_add_three_gt_one h1))
+    have hg2_le1 : boss2LogG (t i.succ) ≤ 1 := le_of_lt (inv_lt_one_of_one_lt₀ (log_add_three_gt_one h2))
+    have hp1 : boss2LogG (t i.castSucc) • e_r (t i.castSucc) ∈ disk 1 :=
+      mem_disk_polar (le_of_lt hg1_pos) hg1_le1 _
+    have hp2 : boss2LogG (t i.succ) • e_r (t i.succ) ∈ disk 1 :=
+      mem_disk_polar (le_of_lt hg2_pos) hg2_le1 _
+    -- Opposite rays: `e_r ((k + 1) π) = -e_r (k π)`.
+    have hopp : e_r (t i.succ) = -e_r (t i.castSucc) := by
+      have harg : t i.succ = t i.castSucc + Real.pi := by
+        dsimp [t]; push_cast; ring
+      rw [harg]
+      apply Prod.ext
+      · change Real.cos (t i.castSucc + Real.pi) = -Real.cos (t i.castSucc)
+        exact Real.cos_add_pi _
+      · change Real.sin (t i.castSucc + Real.pi) = -Real.sin (t i.castSucc)
+        exact Real.sin_add_pi _
+    have hpol_norm : euclNorm (boss2LogG (t i.succ) • e_r (t i.succ) - boss2LogG (t i.castSucc) • e_r (t i.castSucc)) =
+        boss2LogG (t i.succ) + boss2LogG (t i.castSucc) := by
+      rw [hopp, smul_neg, ← neg_add', show -(boss2LogG (t i.succ) • e_r (t i.castSucc) +
+          boss2LogG (t i.castSucc) • e_r (t i.castSucc)) =
+          (-(boss2LogG (t i.succ) + boss2LogG (t i.castSucc))) • e_r (t i.castSucc) by
+        rw [← add_smul, neg_smul]]
+      unfold euclNorm e_r
+      simp only [Prod.smul_mk, smul_eq_mul, neg_mul, neg_sq]
+      have hsq : ((boss2LogG (t i.succ) + boss2LogG (t i.castSucc)) * Real.cos (t i.castSucc)) ^ 2 +
+          ((boss2LogG (t i.succ) + boss2LogG (t i.castSucc)) * Real.sin (t i.castSucc)) ^ 2 =
+          (boss2LogG (t i.succ) + boss2LogG (t i.castSucc)) ^ 2 := by
+        calc _ = (boss2LogG (t i.succ) + boss2LogG (t i.castSucc)) ^ 2 *
+                  (Real.cos (t i.castSucc) ^ 2 + Real.sin (t i.castSucc) ^ 2) := by ring
+          _ = (boss2LogG (t i.succ) + boss2LogG (t i.castSucc)) ^ 2 := by
+                rw [Real.cos_sq_add_sin_sq, mul_one]
+      rw [hsq, Real.sqrt_sq (by linarith)]
+    have hg_mono : boss2LogG (t i.succ) ≤ boss2LogG (t i.castSucc) := by
+      refine le_of_lt (boss2LogG_strictAnti h1 h2 ?_)
+      dsimp [t]; push_cast; linarith [Real.pi_pos]
+    have hlip := boss2PhiInv_lipschitz_on_disk1 hp2 hp1
+    have hdist_ge : (1 / 5 : ℝ) * boss2LogG (t i.succ) ≤
+        euclNorm (boss2Spiral (t i.succ) - boss2Spiral (t i.castSucc)) := by
+      dsimp [boss2Spiral]
+      linarith
+    have hx_ge_e : Real.exp 1 ≤ t i.succ + 3 := by
+      have he := Real.exp_one_lt_d9
+      linarith
+    have hx_le : t i.succ + 3 ≤ 8 * ((k : ℝ) + 1) := by
+      have ht_eq : t i.succ = ((k : ℝ) + 1) * Real.pi := by dsimp [t, k]; push_cast; ring
+      rw [ht_eq]
+      have hpi4 : Real.pi < 4 := Real.pi_lt_four
+      have hk1 : (1 : ℝ) ≤ (k : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) k]
+      nlinarith
+    have hlog_pos : 0 < Real.log (t i.succ + 3) := lt_trans zero_lt_one (log_add_three_gt_one h2)
+    have hlog_bound : (Real.log (t i.succ + 3)) ^ p ≤ 8 * (K' : ℝ) ^ K' * ((k : ℝ) + 1) := by
+      calc (Real.log (t i.succ + 3)) ^ p
+          ≤ (K' : ℝ) ^ K' * (t i.succ + 3) := hlog_pow _ hx_ge_e
+        _ ≤ (K' : ℝ) ^ K' * (8 * ((k : ℝ) + 1)) := mul_le_mul_of_nonneg_left hx_le (by positivity)
+        _ = 8 * (K' : ℝ) ^ K' * ((k : ℝ) + 1) := by ring
+    have hrpow_ge : C * (1 / ((k : ℝ) + 1)) ≤ ((1 / 5 : ℝ) * boss2LogG (t i.succ)) ^ p := by
+      rw [Real.mul_rpow (by norm_num) (le_of_lt hg2_pos)]
+      unfold boss2LogG
+      rw [Real.inv_rpow (le_of_lt hlog_pos), ← div_eq_mul_inv]
+      calc C * (1 / ((k : ℝ) + 1))
+          = (1 / 5 : ℝ) ^ p / (8 * (K' : ℝ) ^ K' * ((k : ℝ) + 1)) := by
+              dsimp only [C]; rw [div_mul_div_comm, mul_one]
+        _ ≤ (1 / 5 : ℝ) ^ p / (Real.log (t i.succ + 3)) ^ p :=
+            div_le_div_of_nonneg_left (by positivity) (Real.rpow_pos_of_pos hlog_pos p) hlog_bound
+    exact hrpow_ge.trans (Real.rpow_le_rpow (by positivity) hdist_ge (le_of_lt hp))
+  -- Compare with the harmonic sum of length `N`.
+  have hsum_eq : ∑ i : Fin N, C * (1 / ((i : ℕ) + 1 : ℝ)) =
+      C * ∑ i ∈ Finset.range N, (1 / (i + 1) : ℝ) := by
+    rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun i : ℕ => (1 / (i + 1) : ℝ)) N]
+  have hsum_le : ∑ i : Fin N, C * (1 / ((i : ℕ) + 1 : ℝ)) ≤
+      ∑ i : Fin N, (euclNorm (boss2Spiral (t i.succ) - boss2Spiral (t i.castSucc))) ^ p :=
+    Finset.sum_le_sum (fun i _ => hstep i)
+  linarith
+
+/-- **Corollary 4.2(2) strengthened — Infinitely many geometrically distinct side lengths:**
+The warped logarithmic spiral arm `boss2Spiral` admits non-degenerate inscribed squares of
+infinitely many distinct `ℓ^∞`-side lengths (ruling out any ambiguity from cyclic vertex permutations). -/
+theorem boss2Spiral_infinite_side_lengths :
+    Set.Infinite { s : ℝ | ∃ Q : Quad,
+      (∀ k, ∃ θ ≥ (0 : ℝ), Q k = boss2Spiral θ) ∧ IsNondegSquare Q ∧ s = ‖Q 1 - Q 0‖ } := by
+  -- Reuse the exact determinant lower bound from `boss2_det_asymptotic`.
+  have hball := (Metric.tendsto_nhdsWithin_nhds.1 boss2_det_asymptotic) (7 / 20 : ℝ) (by norm_num)
+  obtain ⟨r₁, hr₁_pos, hr₁_prop⟩ := hball
+  have hdet_lower : ∀ r ∈ Set.Ioo (0 : ℝ) r₁,
+      (7 / 20 : ℝ) * r ≤ |(squareMatrix (fun k =>
+        boss2DPhi (boss2PhiInv (r • boss2Q0 k))
+          (e_θ (argPt (boss2PhiInv (r • boss2Q0 k)))))).det| := by
+    intro r hr
+    have hdist : dist r 0 < r₁ := by rw [Real.dist_eq, sub_zero, abs_of_pos hr.1]; exact hr.2
+    have hlt := hr₁_prop hr.1 hdist
+    rw [Real.dist_eq] at hlt
+    have h1 : (squareMatrix (fun k =>
+        boss2DPhi (boss2PhiInv (r • boss2Q0 k))
+          (e_θ (argPt (boss2PhiInv (r • boss2Q0 k)))))).det / r ≤ -7 / 20 := by
+      have := (abs_lt.1 hlt).2; linarith
+    have h2 : (7 / 20 : ℝ) ≤ |(squareMatrix (fun k =>
+        boss2DPhi (boss2PhiInv (r • boss2Q0 k))
+          (e_θ (argPt (boss2PhiInv (r • boss2Q0 k)))))).det / r| := by
+      rw [abs_of_neg (by linarith)]; linarith
+    rw [abs_div, abs_of_pos hr.1, le_div_iff₀ hr.1] at h2
+    exact h2
+  have hex_eps : ∀ ε > 0, ∃ s ∈ { s : ℝ | ∃ Q : Quad,
+      (∀ k, ∃ θ ≥ (0 : ℝ), Q k = boss2Spiral θ) ∧ IsNondegSquare Q ∧ s = ‖Q 1 - Q 0‖ },
+      0 < s ∧ s < ε := by
+    intro ε hε
+    obtain ⟨θ, hθ, hFQ, hpos, hlt⟩ := theorem_boss2_spiral_caseB
+      (R_dom := 1) (K₁ := 2) (K₂ := 5) zero_lt_one (by norm_num) (by norm_num)
+      (fun p _ => boss2Phi_rightInv p) boss2PhiInv_zero hasFDerivAt_boss2PhiInv_zero
+      hasFDerivAt_boss2Phi boss2DPhi_bounds_on_disk1.1 boss2DPhi_bounds_on_disk1.2
+      (fun θ hθ => hasDerivAt_boss2LogG hθ) (fun θ hθ => boss2LogG_pos hθ)
+      boss2LogG_strictAnti boss2LogG_tendsto boss2LogGDeriv_anti boss2LogG_gap_o_r3
+      boss2Q0 boss2Q0_isNondegSquare.1 boss2Q0_isNondegSquare.2 boss2Q0_ne_zero
+      (by norm_num : (0 : ℝ) < 7 / 20) hr₁_pos hdet_lower ε hε
+    let Q : Quad := fun k => boss2Spiral (θ k)
+    have hpos' : 0 < ‖Q 1 - Q 0‖ := hpos
+    refine ⟨‖Q 1 - Q 0‖, ⟨Q, fun k => ⟨θ k, hθ k, rfl⟩, ⟨hFQ, fun heq => by
+      have : ‖Q 1 - Q 0‖ = 0 := by simp [heq]
+      linarith⟩, rfl⟩, hpos', hlt⟩
+  set S : Set ℝ := { s : ℝ | ∃ Q : Quad,
+    (∀ k, ∃ θ ≥ (0 : ℝ), Q k = boss2Spiral θ) ∧ IsNondegSquare Q ∧ s = ‖Q 1 - Q 0‖ }
+  intro hfin
+  by_cases hne : S.Nonempty
+  · obtain ⟨m, hmS, hm_min⟩ := hfin.exists_minimal (α := ℝ) hne
+    rcases hmS with ⟨Qm, _, hQnd, rfl⟩
+    have hm_pos : 0 < ‖Qm 1 - Qm 0‖ := norm_pos_iff.2 (sub_ne_zero.2 hQnd.2.symm)
+    obtain ⟨s', hs'S, _, hs'_lt⟩ := hex_eps ‖Qm 1 - Qm 0‖ hm_pos
+    have := hm_min hs'S (le_of_lt hs'_lt)
+    linarith
+  · obtain ⟨s', hs'S, _, _⟩ := hex_eps 1 zero_lt_one
+    exact hne ⟨s', hs'S⟩
+
+end ToeplitzPicket

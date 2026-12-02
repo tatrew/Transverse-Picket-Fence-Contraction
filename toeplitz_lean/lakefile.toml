@@ -1,0 +1,16 @@
+name = "toeplitz_lean"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["ToeplitzPicket"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+
+[[lean_lib]]
+name = "ToeplitzPicket"
