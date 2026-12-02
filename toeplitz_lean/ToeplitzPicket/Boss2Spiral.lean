@@ -1029,6 +1029,899 @@ theorem theorem_boss2_infinite_squares
         linarith⟩
     exact hne ⟨Qnew, hQnewS⟩
 
+/-! ## Theorem 2 (Case A): Non-Similarity Linearization and Rescaled Coil Contraction -/
+
+/-- Orthogonal rotation map `(x, y) ↦ x • w + y • rot90 w` for a vector `w ∈ ℝ²`. -/
+private def rotBy (w p : Pt) : Pt := p.1 • w + p.2 • rot90 w
+
+private lemma F_rotBy_eq_zero {w : Pt} {P : Quad} (hP : F P = 0) :
+    F (fun k => rotBy w (P k)) = 0 := by
+  have h0 : (P 0).1 - (P 1).1 + (P 2).1 - (P 3).1 = 0 := by simpa [F_apply_0] using congrFun hP 0
+  have h1 : (P 0).2 - (P 1).2 + (P 2).2 - (P 3).2 = 0 := by simpa [F_apply_1] using congrFun hP 1
+  have h2 : ((P 3).1 - (P 0).1) + ((P 1).2 - (P 0).2) = 0 := by simpa [F_apply_2] using congrFun hP 2
+  have h3 : ((P 3).2 - (P 0).2) - ((P 1).1 - (P 0).1) = 0 := by simpa [F_apply_3] using congrFun hP 3
+  ext i
+  fin_cases i
+  · change (rotBy w (P 0)).1 - (rotBy w (P 1)).1 + (rotBy w (P 2)).1 - (rotBy w (P 3)).1 = 0
+    simp only [rotBy, rot90, Prod.fst_add, Prod.smul_fst, smul_eq_mul]
+    linear_combination w.1 * h0 - w.2 * h1
+  · change (rotBy w (P 0)).2 - (rotBy w (P 1)).2 + (rotBy w (P 2)).2 - (rotBy w (P 3)).2 = 0
+    simp only [rotBy, rot90, Prod.snd_add, Prod.smul_snd, smul_eq_mul]
+    linear_combination w.2 * h0 + w.1 * h1
+  · change ((rotBy w (P 3)).1 - (rotBy w (P 0)).1) + ((rotBy w (P 1)).2 - (rotBy w (P 0)).2) = 0
+    simp only [rotBy, rot90, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    linear_combination w.1 * h2 - w.2 * h3
+  · change ((rotBy w (P 3)).2 - (rotBy w (P 0)).2) - ((rotBy w (P 1)).1 - (rotBy w (P 0)).1) = 0
+    simp only [rotBy, rot90, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    linear_combination w.2 * h2 + w.1 * h3
+
+private lemma det_squareMatrix_rotBy (w : Pt) (u : Quad) :
+    (squareMatrix (fun k => rotBy w (u k))).det =
+      (w.1 ^ 2 + w.2 ^ 2) ^ 2 * (squareMatrix u).det := by
+  rw [det_squareMatrix_formula, det_squareMatrix_formula]
+  simp only [rotBy, rot90, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  ring
+
+private lemma e_r_add_eq (φ t : ℝ) : e_r (φ + t) = Real.cos t • e_r φ + Real.sin t • e_θ φ := by
+  apply Prod.ext
+  · change Real.cos (φ + t) = Real.cos t * Real.cos φ + Real.sin t * (-Real.sin φ)
+    rw [Real.cos_add]; ring
+  · change Real.sin (φ + t) = Real.cos t * Real.sin φ + Real.sin t * Real.cos φ
+    rw [Real.sin_add]; ring
+
+private lemma e_θ_add_eq (φ t : ℝ) : e_θ (φ + t) = (-Real.sin t) • e_r φ + Real.cos t • e_θ φ := by
+  apply Prod.ext
+  · change -Real.sin (φ + t) = -Real.sin t * Real.cos φ + Real.cos t * (-Real.sin φ)
+    rw [Real.sin_add]; ring
+  · change Real.cos (φ + t) = -Real.sin t * Real.sin φ + Real.cos t * Real.cos φ
+    rw [Real.cos_add]; ring
+
+/-- **Non-circular ellipse transversality (Key Lemma for Theorem 4.1, Case A)**:
+Every invertible linear map `A : ℝ² →L[ℝ] ℝ²` that is not a similarity maps the unit circle `S¹`
+to a non-circular ellipse admitting a non-degenerate inscribed square `Q_E(k) = A(e_r(θ_k))`
+with non-vanishing tangential square Jacobian `det L(A e_θ(θ_0), …, A e_θ(θ_3)) ≠ 0`
+(explicitly `= 4 a² b² (a² - b²) / (a² + b²) > 0`, where `a > b > 0` are the singular values of `A`). -/
+theorem exists_nondeg_ellipse_square_of_not_similarity
+    (A : Pt →L[ℝ] Pt)
+    (hdetA : (A (1, 0)).1 * (A (0, 1)).2 - (A (1, 0)).2 * (A (0, 1)).1 ≠ 0)
+    (hnot_sim : ¬ ∃ c : ℝ, 0 < c ∧ ∀ v : Pt, euclNorm (A v) = c * euclNorm v) :
+    ∃ θ : Fin 4 → ℝ,
+      F (fun k => A (e_r (θ k))) = 0 ∧
+      A (e_r (θ 0)) ≠ A (e_r (θ 1)) ∧
+      (squareMatrix (fun k => A (e_θ (θ k)))).det ≠ 0 := by
+  set p1 : Pt := A (1, 0)
+  set p2 : Pt := A (0, 1)
+  have hA_apply : ∀ v : Pt, A v = v.1 • p1 + v.2 • p2 := by
+    intro v
+    have hv : v = v.1 • (1, 0) + v.2 • (0, 1) := by apply Prod.ext <;> simp
+    conv_lhs => rw [hv]
+    rw [map_add, map_smul, map_smul]
+  set M11 : ℝ := p1.1 ^ 2 + p1.2 ^ 2
+  set M22 : ℝ := p2.1 ^ 2 + p2.2 ^ 2
+  set M12 : ℝ := p1.1 * p2.1 + p1.2 * p2.2
+  have hpair_nz : ((M11 - M22, 2 * M12) : Pt) ≠ 0 := by
+    intro h0
+    have hdiff : M11 - M22 = 0 := congrArg Prod.fst h0
+    have hcross : 2 * M12 = 0 := congrArg Prod.snd h0
+    have hM12 : M12 = 0 := by linarith
+    have hM11_eq : M11 = M22 := by linarith
+    have hlag : M11 * M22 - M12 ^ 2 = (p1.1 * p2.2 - p1.2 * p2.1) ^ 2 := by
+      dsimp only [M11, M22, M12]; ring
+    have hM11_pos : 0 < M11 := by
+      have hsq_pos : 0 < (p1.1 * p2.2 - p1.2 * p2.1) ^ 2 := sq_pos_of_ne_zero hdetA
+      have hM11_nn : 0 ≤ M11 := by dsimp only [M11]; positivity
+      nlinarith
+    apply hnot_sim
+    refine ⟨Real.sqrt M11, Real.sqrt_pos.2 hM11_pos, fun v => ?_⟩
+    have hsq : euclNorm (A v) ^ 2 = (Real.sqrt M11 * euclNorm v) ^ 2 := by
+      rw [hA_apply v, euclNorm_sq, mul_pow, Real.sq_sqrt (le_of_lt hM11_pos), euclNorm_sq]
+      simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+      have hid : (v.1 * p1.1 + v.2 * p2.1) ^ 2 + (v.1 * p1.2 + v.2 * p2.2) ^ 2 =
+          v.1 ^ 2 * M11 + 2 * v.1 * v.2 * M12 + v.2 ^ 2 * M22 := by
+        dsimp only [M11, M22, M12]; ring
+      rw [hid, hM12, ← hM11_eq]; ring
+    have hnn_rhs : 0 ≤ Real.sqrt M11 * euclNorm v := mul_nonneg (Real.sqrt_nonneg M11) (euclNorm_nonneg v)
+    nlinarith only [hsq, euclNorm_nonneg (A v), hnn_rhs]
+  -- Diagonalize `Aᵀ A` by rotating the domain by `φ = argPt (M11 - M22, 2 M12) / 2`.
+  set R : ℝ := euclNorm (M11 - M22, 2 * M12)
+  have hR_pos : 0 < R := euclNorm_pos_of_ne_zero hpair_nz
+  set ψ : ℝ := argPt (M11 - M22, 2 * M12)
+  set φ : ℝ := ψ / 2
+  have hpol_R : R • e_r ψ = (M11 - M22, 2 * M12) := polar_repr hpair_nz
+  have hcos2 : R * Real.cos (2 * φ) = M11 - M22 := by
+    have h2 : 2 * φ = ψ := by dsimp only [φ]; ring
+    rw [h2]
+    simpa [e_r] using congrArg Prod.fst hpol_R
+  have hsin2 : R * Real.sin (2 * φ) = 2 * M12 := by
+    have h2 : 2 * φ = ψ := by dsimp only [φ]; ring
+    rw [h2]
+    simpa [e_r] using congrArg Prod.snd hpol_R
+  set v1 : Pt := A (e_r φ)
+  set v2 : Pt := A (e_θ φ)
+  have hv1_eq : v1 = Real.cos φ • p1 + Real.sin φ • p2 := hA_apply (e_r φ)
+  have hv2_eq : v2 = (-Real.sin φ) • p1 + Real.cos φ • p2 := hA_apply (e_θ φ)
+  have hv_orth : v1.1 * v2.1 + v1.2 * v2.2 = 0 := by
+    have h1 : v1.1 * v2.1 + v1.2 * v2.2 =
+        -(1 / 2 : ℝ) * Real.sin (2 * φ) * (M11 - M22) + Real.cos (2 * φ) * M12 := by
+      rw [hv1_eq, hv2_eq, Real.sin_two_mul, Real.cos_two_mul']
+      simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+      dsimp only [M11, M22, M12]
+      ring
+    have hmul : R * (v1.1 * v2.1 + v1.2 * v2.2) = 0 := by
+      rw [h1]
+      calc R * (-(1 / 2 : ℝ) * Real.sin (2 * φ) * (M11 - M22) + Real.cos (2 * φ) * M12)
+          = -(1 / 2 : ℝ) * (R * Real.sin (2 * φ)) * (M11 - M22) + (R * Real.cos (2 * φ)) * M12 := by ring
+        _ = -(1 / 2 : ℝ) * (2 * M12) * (M11 - M22) + (M11 - M22) * M12 := by rw [hsin2, hcos2]
+        _ = 0 := by ring
+    exact (mul_eq_zero.1 hmul).resolve_left (ne_of_gt hR_pos)
+  set a : ℝ := euclNorm v1
+  set b : ℝ := euclNorm v2
+  have hab_diff : a ^ 2 - b ^ 2 = R := by
+    have h1 : a ^ 2 - b ^ 2 = Real.cos (2 * φ) * (M11 - M22) + 2 * Real.sin (2 * φ) * M12 := by
+      dsimp only [a, b]
+      rw [euclNorm_sq, euclNorm_sq, hv1_eq, hv2_eq, Real.cos_two_mul', Real.sin_two_mul]
+      simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+      dsimp only [M11, M22, M12]
+      ring
+    have hRsq : R ^ 2 = (M11 - M22) ^ 2 + (2 * M12) ^ 2 := euclNorm_sq _
+    have hmul : R * (a ^ 2 - b ^ 2) = R * R := by
+      rw [h1]
+      calc R * (Real.cos (2 * φ) * (M11 - M22) + 2 * Real.sin (2 * φ) * M12)
+          = (R * Real.cos (2 * φ)) * (M11 - M22) + (R * Real.sin (2 * φ)) * (2 * M12) := by ring
+        _ = (M11 - M22) ^ 2 + (2 * M12) ^ 2 := by rw [hcos2, hsin2]; ring
+        _ = R * R := by linarith [sq R]
+    exact mul_left_cancel₀ (ne_of_gt hR_pos) hmul
+  have hdet_v : v1.1 * v2.2 - v1.2 * v2.1 = p1.1 * p2.2 - p1.2 * p2.1 := by
+    rw [hv1_eq, hv2_eq]
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    have hcs := Real.cos_sq_add_sin_sq φ
+    calc (Real.cos φ * p1.1 + Real.sin φ * p2.1) * (-Real.sin φ * p1.2 + Real.cos φ * p2.2) -
+         (Real.cos φ * p1.2 + Real.sin φ * p2.2) * (-Real.sin φ * p1.1 + Real.cos φ * p2.1)
+        = (Real.cos φ ^ 2 + Real.sin φ ^ 2) * (p1.1 * p2.2 - p1.2 * p2.1) := by ring
+      _ = p1.1 * p2.2 - p1.2 * p2.1 := by rw [hcs, one_mul]
+  have hab_prod : a ^ 2 * b ^ 2 = (p1.1 * p2.2 - p1.2 * p2.1) ^ 2 := by
+    dsimp only [a, b]
+    rw [euclNorm_sq, euclNorm_sq, ← hdet_v]
+    have hlag : (v1.1 ^ 2 + v1.2 ^ 2) * (v2.1 ^ 2 + v2.2 ^ 2) =
+        (v1.1 * v2.1 + v1.2 * v2.2) ^ 2 + (v1.1 * v2.2 - v1.2 * v2.1) ^ 2 := by ring
+    rw [hlag, hv_orth]; ring
+  have ha_pos : 0 < a := by
+    have hpos : 0 < a ^ 2 * b ^ 2 := by rw [hab_prod]; exact sq_pos_of_ne_zero hdetA
+    have ha_nn : 0 ≤ a := euclNorm_nonneg v1
+    rcases eq_or_lt_of_le ha_nn with ha0 | hlt
+    · exfalso; rw [← ha0] at hpos; norm_num at hpos
+    · exact hlt
+  have hb_pos : 0 < b := by
+    have hpos : 0 < a ^ 2 * b ^ 2 := by rw [hab_prod]; exact sq_pos_of_ne_zero hdetA
+    have hb_nn : 0 ≤ b := euclNorm_nonneg v2
+    rcases eq_or_lt_of_le hb_nn with hb0 | hlt
+    · exfalso; rw [← hb0] at hpos; norm_num at hpos
+    · exact hlt
+  -- Unit orthogonal frame `w1 = a⁻¹ • v1`, `w2 = b⁻¹ • v2`.
+  set w1 : Pt := a⁻¹ • v1
+  set w2 : Pt := b⁻¹ • v2
+  have hw1_unit : w1.1 ^ 2 + w1.2 ^ 2 = 1 := by
+    dsimp only [w1]
+    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    have hsq : v1.1 ^ 2 + v1.2 ^ 2 = a ^ 2 := (euclNorm_sq v1).symm
+    have hne : a ≠ 0 := ne_of_gt ha_pos
+    calc (a⁻¹ * v1.1) ^ 2 + (a⁻¹ * v1.2) ^ 2 = (a ^ 2)⁻¹ * (v1.1 ^ 2 + v1.2 ^ 2) := by ring
+      _ = (a ^ 2)⁻¹ * a ^ 2 := by rw [hsq]
+      _ = 1 := inv_mul_cancel₀ (pow_ne_zero 2 hne)
+  have hw2_unit : w2.1 ^ 2 + w2.2 ^ 2 = 1 := by
+    dsimp only [w2]
+    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    have hsq : v2.1 ^ 2 + v2.2 ^ 2 = b ^ 2 := (euclNorm_sq v2).symm
+    have hne : b ≠ 0 := ne_of_gt hb_pos
+    calc (b⁻¹ * v2.1) ^ 2 + (b⁻¹ * v2.2) ^ 2 = (b ^ 2)⁻¹ * (v2.1 ^ 2 + v2.2 ^ 2) := by ring
+      _ = (b ^ 2)⁻¹ * b ^ 2 := by rw [hsq]
+      _ = 1 := inv_mul_cancel₀ (pow_ne_zero 2 hne)
+  have hw_orth : w1.1 * w2.1 + w1.2 * w2.2 = 0 := by
+    dsimp only [w1, w2]
+    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    calc a⁻¹ * v1.1 * (b⁻¹ * v2.1) + a⁻¹ * v1.2 * (b⁻¹ * v2.2)
+        = a⁻¹ * b⁻¹ * (v1.1 * v2.1 + v1.2 * v2.2) := by ring
+      _ = 0 := by rw [hv_orth, mul_zero]
+  have hw2_cases : w2 = rot90 w1 ∨ w2 = -(rot90 w1) := by
+    have hlag : (w1.1 * w2.2 - w1.2 * w2.1) ^ 2 = 1 := by
+      have h : (w1.1 ^ 2 + w1.2 ^ 2) * (w2.1 ^ 2 + w2.2 ^ 2) =
+          (w1.1 * w2.1 + w1.2 * w2.2) ^ 2 + (w1.1 * w2.2 - w1.2 * w2.1) ^ 2 := by ring
+      rw [hw1_unit, hw2_unit, hw_orth] at h; linarith only [h]
+    rcases sq_eq_one_iff.1 hlag with hpos1 | hneg1
+    · left
+      have hsum : (w2.1 + w1.2) ^ 2 + (w2.2 - w1.1) ^ 2 = 0 := by
+        calc (w2.1 + w1.2) ^ 2 + (w2.2 - w1.1) ^ 2
+            = (w2.1 ^ 2 + w2.2 ^ 2) + (w1.1 ^ 2 + w1.2 ^ 2) - 2 * (w1.1 * w2.2 - w1.2 * w2.1) := by ring
+          _ = 0 := by rw [hw1_unit, hw2_unit, hpos1]; ring
+      have h1sq : (w2.1 + w1.2) ^ 2 = 0 := by
+        linarith only [hsum, sq_nonneg (w2.1 + w1.2), sq_nonneg (w2.2 - w1.1)]
+      have h2sq : (w2.2 - w1.1) ^ 2 = 0 := by
+        linarith only [hsum, sq_nonneg (w2.1 + w1.2), sq_nonneg (w2.2 - w1.1)]
+      have h1 : w2.1 + w1.2 = 0 := sq_eq_zero_iff.1 h1sq
+      have h2 : w2.2 - w1.1 = 0 := sq_eq_zero_iff.1 h2sq
+      apply Prod.ext <;> simp [rot90] <;> linarith only [h1, h2]
+    · right
+      have hsum : (w2.1 - w1.2) ^ 2 + (w2.2 + w1.1) ^ 2 = 0 := by
+        calc (w2.1 - w1.2) ^ 2 + (w2.2 + w1.1) ^ 2
+            = (w2.1 ^ 2 + w2.2 ^ 2) + (w1.1 ^ 2 + w1.2 ^ 2) + 2 * (w1.1 * w2.2 - w1.2 * w2.1) := by ring
+          _ = 0 := by rw [hw1_unit, hw2_unit, hneg1]; ring
+      have h1sq : (w2.1 - w1.2) ^ 2 = 0 := by
+        linarith only [hsum, sq_nonneg (w2.1 - w1.2), sq_nonneg (w2.2 + w1.1)]
+      have h2sq : (w2.2 + w1.1) ^ 2 = 0 := by
+        linarith only [hsum, sq_nonneg (w2.1 - w1.2), sq_nonneg (w2.2 + w1.1)]
+      have h1 : w2.1 - w1.2 = 0 := sq_eq_zero_iff.1 h1sq
+      have h2 : w2.2 + w1.1 = 0 := sq_eq_zero_iff.1 h2sq
+      apply Prod.ext <;> simp [rot90] <;> linarith only [h1, h2]
+  have hv1_w : A (e_r φ) = a • w1 := by
+    change v1 = a • w1
+    dsimp only [w1]; rw [smul_smul, mul_inv_cancel₀ (ne_of_gt ha_pos), one_smul]
+  have hv2_w : A (e_θ φ) = b • w2 := by
+    change v2 = b • w2
+    dsimp only [w2]; rw [smul_smul, mul_inv_cancel₀ (ne_of_gt hb_pos), one_smul]
+  -- Ellipse square angle `θE = argPt (b, a)` so `cos θE = b / S`, `sin θE = a / S`, `S = √(a² + b²)`.
+  set S : ℝ := euclNorm (b, a)
+  have hba_nz : ((b, a) : Pt) ≠ 0 := by
+    intro h
+    have hb0 : b = 0 := by simpa using congrArg Prod.fst h
+    linarith
+  have hS_pos : 0 < S := euclNorm_pos_of_ne_zero hba_nz
+  have hS_sq : S ^ 2 = b ^ 2 + a ^ 2 := euclNorm_sq (b, a)
+  set θE : ℝ := argPt (b, a)
+  have hpol_E : S • e_r θE = (b, a) := polar_repr hba_nz
+  have hcosE : Real.cos θE = b / S := by
+    have h1 : S * Real.cos θE = b := by simpa [e_r] using congrArg Prod.fst hpol_E
+    exact (eq_div_iff (ne_of_gt hS_pos)).2 (by linarith)
+  have hsinE : Real.sin θE = a / S := by
+    have h1 : S * Real.sin θE = a := by simpa [e_r] using congrArg Prod.snd hpol_E
+    exact (eq_div_iff (ne_of_gt hS_pos)).2 (by linarith)
+  set d : ℝ := a * b / S
+  have hd_pos : 0 < d := by positivity
+  -- Common square `Qstd = ![(d, -d), (d, d), (-d, d), (-d, -d)]`.
+  let Qstd : Quad := ![(d, -d), (d, d), (-d, d), (-d, -d)]
+  have hQstd_sq : F Qstd = 0 := by
+    ext i; fin_cases i <;> simp [F_apply, F_fun, Qstd] <;> ring
+  have hrot_ne : rotBy w1 (Qstd 0) ≠ rotBy w1 (Qstd 1) := by
+    intro heq
+    have hsub : rotBy w1 (Qstd 1) - rotBy w1 (Qstd 0) = (2 * d) • rot90 w1 := by
+      apply Prod.ext <;> simp [rotBy, rot90, Qstd] <;> ring
+    rw [heq, sub_self] at hsub
+    have h1 : (2 * d * (-w1.2)) ^ 2 + (2 * d * w1.1) ^ 2 = 0 := by
+      have hf := congrArg Prod.fst hsub.symm
+      have hs := congrArg Prod.snd hsub.symm
+      simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, rot90, Prod.fst_zero, Prod.snd_zero] at hf hs
+      rw [hf, hs]; norm_num
+    have h2 : (2 * d * (-w1.2)) ^ 2 + (2 * d * w1.1) ^ 2 = (2 * d) ^ 2 * (w1.1 ^ 2 + w1.2 ^ 2) := by ring
+    rw [h2, hw1_unit, mul_one] at h1
+    nlinarith [sq_pos_of_pos (show 0 < 2 * d by positivity)]
+  -- Case split on orientation of `(w1, w2)`.
+  have hrotBy_pos : ∀ c1 c2 : ℝ, c1 • (a • w1) + c2 • (b • rot90 w1) = rotBy w1 (c1 * a, c2 * b) := by
+    intro c1 c2; apply Prod.ext <;> simp [rotBy, rot90] <;> ring
+  have hrotBy_neg : ∀ c1 c2 : ℝ, c1 • (a • w1) + c2 • (b • -rot90 w1) = rotBy w1 (c1 * a, -(c2 * b)) := by
+    intro c1 c2; apply Prod.ext <;> simp [rotBy, rot90] <;> ring
+  rcases hw2_cases with hw2_pos | hw2_neg
+  · -- Orientation-preserving case `w2 = rot90 w1`.
+    let t : Fin 4 → ℝ := ![-θE, θE, Real.pi - θE, θE + Real.pi]
+    have hQ_eq : (fun k => A (e_r (φ + t k))) = (fun k => rotBy w1 (Qstd k)) := by
+      funext k
+      rw [e_r_add_eq, map_add, map_smul, map_smul, hv1_w, hv2_w, hw2_pos, hrotBy_pos]
+      congr 1
+      fin_cases k <;>
+        (apply Prod.ext <;>
+          simp [t, Qstd, d, Real.cos_pi_sub, Real.sin_pi_sub,
+            Real.cos_add_pi, Real.sin_add_pi, hcosE, hsinE] <;> ring)
+    refine ⟨fun k => φ + t k, ?_, ?_, ?_⟩
+    · rw [hQ_eq]
+      exact F_rotBy_eq_zero hQstd_sq
+    · rw [congrFun hQ_eq 0, congrFun hQ_eq 1]
+      exact hrot_ne
+    · set x := a ^ 2 / S
+      set y := b ^ 2 / S
+      let ustd : Quad := ![(x, y), (-x, y), (-x, -y), (x, -y)]
+      have hu_eq : (fun k => A (e_θ (φ + t k))) = (fun k => rotBy w1 (ustd k)) := by
+        funext k
+        rw [e_θ_add_eq, map_add, map_smul, map_smul, hv1_w, hv2_w, hw2_pos, hrotBy_pos]
+        congr 1
+        fin_cases k <;>
+          (apply Prod.ext <;>
+            simp [t, ustd, x, y, Real.cos_pi_sub, Real.sin_pi_sub,
+              Real.cos_add_pi, Real.sin_add_pi, hcosE, hsinE] <;> ring)
+      rw [hu_eq, det_squareMatrix_rotBy, hw1_unit, one_pow, one_mul, det_squareMatrix_formula]
+      have hdet_val : ((ustd 0).1 * (ustd 2).2 - (ustd 0).2 * (ustd 2).1) *
+            ((ustd 1).1 * (ustd 3).2 - (ustd 1).2 * (ustd 3).1) +
+          ((ustd 0).1 * (ustd 2).1 - (ustd 0).2 * (ustd 2).2) *
+            (-(ustd 1).1 * (ustd 3).2 - (ustd 1).2 * (ustd 3).1) +
+          ((ustd 0).1 * (ustd 2).2 + (ustd 0).2 * (ustd 2).1) *
+            ((ustd 1).1 * (ustd 3).1 - (ustd 1).2 * (ustd 3).2) =
+          4 * x * y * (x ^ 2 - y ^ 2) := by
+        simp [ustd]
+        ring
+      rw [hdet_val]
+      have hx_pos : 0 < x := by positivity
+      have hy_pos : 0 < y := by positivity
+      have hxy : y < x := by
+        dsimp only [x, y]
+        exact div_lt_div_of_pos_right (by linarith only [hab_diff, hR_pos]) hS_pos
+      have hdiff_pos : 0 < x ^ 2 - y ^ 2 := by nlinarith only [hx_pos, hy_pos, hxy]
+      exact ne_of_gt (by positivity)
+  · -- Orientation-reversing case `w2 = -rot90 w1`.
+    let t : Fin 4 → ℝ := ![θE, -θE, θE + Real.pi, Real.pi - θE]
+    have hQ_eq : (fun k => A (e_r (φ + t k))) = (fun k => rotBy w1 (Qstd k)) := by
+      funext k
+      rw [e_r_add_eq, map_add, map_smul, map_smul, hv1_w, hv2_w, hw2_neg, hrotBy_neg]
+      congr 1
+      fin_cases k <;>
+        (apply Prod.ext <;>
+          simp [t, Qstd, d, Real.cos_pi_sub, Real.sin_pi_sub,
+            Real.cos_add_pi, Real.sin_add_pi, hcosE, hsinE] <;> ring)
+    refine ⟨fun k => φ + t k, ?_, ?_, ?_⟩
+    · rw [hQ_eq]
+      exact F_rotBy_eq_zero hQstd_sq
+    · rw [congrFun hQ_eq 0, congrFun hQ_eq 1]
+      exact hrot_ne
+    · set x := a ^ 2 / S
+      set y := b ^ 2 / S
+      let ustd : Quad := ![(-x, -y), (x, -y), (x, y), (-x, y)]
+      have hu_eq : (fun k => A (e_θ (φ + t k))) = (fun k => rotBy w1 (ustd k)) := by
+        funext k
+        rw [e_θ_add_eq, map_add, map_smul, map_smul, hv1_w, hv2_w, hw2_neg, hrotBy_neg]
+        congr 1
+        fin_cases k <;>
+          (apply Prod.ext <;>
+            simp [t, ustd, x, y, Real.cos_pi_sub, Real.sin_pi_sub,
+              Real.cos_add_pi, Real.sin_add_pi, hcosE, hsinE] <;> ring)
+      rw [hu_eq, det_squareMatrix_rotBy, hw1_unit, one_pow, one_mul, det_squareMatrix_formula]
+      have hdet_val : ((ustd 0).1 * (ustd 2).2 - (ustd 0).2 * (ustd 2).1) *
+            ((ustd 1).1 * (ustd 3).2 - (ustd 1).2 * (ustd 3).1) +
+          ((ustd 0).1 * (ustd 2).1 - (ustd 0).2 * (ustd 2).2) *
+            (-(ustd 1).1 * (ustd 3).2 - (ustd 1).2 * (ustd 3).1) +
+          ((ustd 0).1 * (ustd 2).2 + (ustd 0).2 * (ustd 2).1) *
+            ((ustd 1).1 * (ustd 3).1 - (ustd 1).2 * (ustd 3).2) =
+          4 * x * y * (x ^ 2 - y ^ 2) := by
+        simp [ustd]
+        ring
+      rw [hdet_val]
+      have hx_pos : 0 < x := by positivity
+      have hy_pos : 0 < y := by positivity
+      have hxy : y < x := by
+        dsimp only [x, y]
+        exact div_lt_div_of_pos_right (by linarith only [hab_diff, hR_pos]) hS_pos
+      have hdiff_pos : 0 < x ^ 2 - y ^ 2 := by nlinarith only [hx_pos, hy_pos, hxy]
+      exact ne_of_gt (by positivity)
+
+/-- Rescaled one-shot arc error and Lipschitz estimate for Case A:
+for `C(s) = r⁻¹ • Φ(g(θ* + s) • e_r(θt + s))` on `[-h, h]` with `h ≤ 1/2` and `Δ ≤ r`,
+the remainder `E(s) = C(s) - dΦ₀(e_r θt) - s • dΦ₀(e_θ θt)` obeys
+`‖E(0)‖ ≤ 4 K₂ r + K₁ (Δ / r)` and `‖E(s₁) - E(s₂)‖ ≤ (8 K₂ r + K₁ (2 Δ / r + h)) |s₁ - s₂|`. -/
+private lemma spiral_arc_error_and_lipschitz_caseA
+    {Φ : Pt → Pt} {dΦ : Pt → (Pt →L[ℝ] Pt)} {R_dom K₁ K₂ : ℝ}
+    (hK₁_nonneg : 0 ≤ K₁) (hK₂_nonneg : 0 ≤ K₂)
+    (hΦ_zero : Φ 0 = 0)
+    (hΦ : ∀ p, HasFDerivAt Φ (dΦ p) p)
+    (hK₁ : ∀ p ∈ disk R_dom, ‖dΦ p‖ ≤ K₁)
+    (hK₂ : ∀ p ∈ disk R_dom, ∀ q ∈ disk R_dom, ‖dΦ p - dΦ q‖ ≤ K₂ * ‖p - q‖)
+    {g g' : ℝ → ℝ} {θ₀ : ℝ}
+    (hg_deriv : ∀ θ ≥ θ₀, HasDerivAt g (g' θ) θ)
+    (hg_pos : ∀ θ ≥ θ₀, 0 < g θ)
+    {r θt θStar Δ h : ℝ}
+    (hr_pos : 0 < r) (hΔ_nonneg : 0 ≤ Δ) (hΔ_le_r : Δ ≤ r)
+    (hh_nonneg : 0 ≤ h) (hh_le : h ≤ 1 / 2)
+    (hR_dom : 2 * r ≤ R_dom)
+    (hcoil : ∀ δ ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2),
+      θ₀ ≤ θStar + δ ∧ |g (θStar + δ) - r| ≤ Δ ∧ |g' (θStar + δ)| ≤ Δ) :
+    let qE : Pt := dΦ 0 (e_r θt)
+    let uE : Pt := dΦ 0 (e_θ θt)
+    let C : ℝ → Pt := fun s => r⁻¹ • Φ (g (θStar + s) • e_r (θt + s))
+    ‖C 0 - qE‖ ≤ 4 * K₂ * r + K₁ * (Δ / r) ∧
+    ∀ s₁ ∈ Set.Icc (-h) h, ∀ s₂ ∈ Set.Icc (-h) h,
+      ‖(C s₁ - qE - s₁ • uE) - (C s₂ - qE - s₂ • uE)‖ ≤
+        (8 * K₂ * r + K₁ * (2 * (Δ / r) + h)) * |s₁ - s₂| := by
+  intro qE uE C
+  have h0_disk : (0 : Pt) ∈ disk R_dom := by
+    change (0 : ℝ) ^ 2 + (0 : ℝ) ^ 2 ≤ R_dom ^ 2; nlinarith [sq_nonneg R_dom]
+  have hK1_0 : ‖dΦ 0‖ ≤ K₁ := hK₁ 0 h0_disk
+  have hτ_disk : ∀ s ∈ Set.Icc (-h) h, g (θStar + s) • e_r (θt + s) ∈ disk R_dom := by
+    intro s hs
+    have hs_half : s ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
+    have hc := hcoil s hs_half
+    have hg0 : 0 ≤ g (θStar + s) := le_of_lt (hg_pos _ hc.1)
+    have hgR : g (θStar + s) ≤ R_dom := by
+      have := (abs_le.1 hc.2.1).2; linarith
+    exact mem_disk_polar hg0 hgR _
+  -- Quadratic Taylor remainder `‖Φ p - dΦ 0 p‖ ≤ K₂ * (2 * r)^2` for `p ∈ disk (2 * r)`.
+  have hTaylor : ∀ p ∈ disk (2 * r), ‖Φ p - dΦ 0 p‖ ≤ K₂ * (2 * r) ^ 2 := by
+    intro p hp
+    have hsub_disk : ∀ q ∈ disk (2 * r), q ∈ disk R_dom := by
+      intro q hq
+      change q.1 ^ 2 + q.2 ^ 2 ≤ R_dom ^ 2
+      have hq' : q.1 ^ 2 + q.2 ^ 2 ≤ (2 * r) ^ 2 := hq
+      nlinarith
+    have h0_2r : (0 : Pt) ∈ disk (2 * r) := by
+      change (0 : ℝ) ^ 2 + (0 : ℝ) ^ 2 ≤ (2 * r) ^ 2; nlinarith [sq_nonneg (2 * r)]
+    have hderiv_diff : ∀ q ∈ disk (2 * r),
+        HasFDerivWithinAt (fun x => Φ x - dΦ 0 x) (dΦ q - dΦ 0) (disk (2 * r)) q :=
+      fun q _ => ((hΦ q).sub (dΦ 0).hasFDerivAt).hasFDerivWithinAt
+    have hbound_diff : ∀ q ∈ disk (2 * r), ‖dΦ q - dΦ 0‖ ≤ K₂ * (2 * r) := by
+      intro q hq
+      have hq_norm : ‖q‖ ≤ 2 * r :=
+        (norm_le_euclNorm q).trans ((mem_disk_iff_euclNorm (by positivity)).1 hq)
+      calc ‖dΦ q - dΦ 0‖ ≤ K₂ * ‖q - 0‖ := hK₂ q (hsub_disk q hq) 0 h0_disk
+        _ = K₂ * ‖q‖ := by rw [sub_zero]
+        _ ≤ K₂ * (2 * r) := mul_le_mul_of_nonneg_left hq_norm hK₂_nonneg
+    have hmvt := (convex_disk (2 * r)).norm_image_sub_le_of_norm_hasFDerivWithin_le
+      hderiv_diff hbound_diff h0_2r hp
+    simp only [hΦ_zero, map_zero, sub_self, sub_zero] at hmvt
+    have hp_norm : ‖p‖ ≤ 2 * r :=
+      (norm_le_euclNorm p).trans ((mem_disk_iff_euclNorm (by positivity)).1 hp)
+    calc ‖Φ p - dΦ 0 p‖ ≤ (K₂ * (2 * r)) * ‖p‖ := hmvt
+      _ ≤ (K₂ * (2 * r)) * (2 * r) := mul_le_mul_of_nonneg_left hp_norm (by positivity)
+      _ = K₂ * (2 * r) ^ 2 := by ring
+  -- Part 1: estimate at `s = 0`.
+  have h0_mem : (0 : ℝ) ∈ Set.Icc (-h) h := ⟨by linarith, by linarith⟩
+  have hC0 : ‖C 0 - qE‖ ≤ 4 * K₂ * r + K₁ * (Δ / r) := by
+    have hc0 := hcoil 0 ⟨by norm_num, by norm_num⟩
+    set p0 : Pt := g (θStar + 0) • e_r (θt + 0)
+    have hp0_2r : p0 ∈ disk (2 * r) := by
+      have hg0 : 0 ≤ g (θStar + 0) := le_of_lt (hg_pos _ hc0.1)
+      have hg2 : g (θStar + 0) ≤ 2 * r := by linarith [(abs_le.1 hc0.2.1).2]
+      exact mem_disk_polar hg0 hg2 _
+    have hsplit : C 0 - qE = r⁻¹ • ((Φ p0 - dΦ 0 p0) + dΦ 0 (p0 - r • e_r θt)) := by
+      have hr1 : r⁻¹ • dΦ 0 (r • e_r θt) = qE := by
+        dsimp only [qE]
+        rw [map_smul, smul_smul, inv_mul_cancel₀ (ne_of_gt hr_pos), one_smul]
+      dsimp only [C]
+      rw [map_sub, smul_add, smul_sub, smul_sub, hr1]
+      abel
+    rw [hsplit, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hr_pos)]
+    have h1 : ‖Φ p0 - dΦ 0 p0‖ ≤ 4 * K₂ * r ^ 2 := by
+      have := hTaylor p0 hp0_2r; linarith
+    have h2 : ‖dΦ 0 (p0 - r • e_r θt)‖ ≤ K₁ * Δ := by
+      have hpdiff : ‖p0 - r • e_r θt‖ ≤ Δ := by
+        have heq : p0 - r • e_r θt = (g θStar - r) • e_r θt := by
+          dsimp only [p0]; simp [sub_smul]
+        rw [heq, norm_smul, Real.norm_eq_abs]
+        calc |g θStar - r| * ‖e_r θt‖ ≤ Δ * 1 :=
+              mul_le_mul (by simpa using hc0.2.1) (norm_e_r_le _) (norm_nonneg _) hΔ_nonneg
+          _ = Δ := mul_one _
+      calc ‖dΦ 0 (p0 - r • e_r θt)‖ ≤ ‖dΦ 0‖ * ‖p0 - r • e_r θt‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ K₁ * Δ := mul_le_mul hK1_0 hpdiff (norm_nonneg _) hK₁_nonneg
+    have htot : ‖(Φ p0 - dΦ 0 p0) + dΦ 0 (p0 - r • e_r θt)‖ ≤ 4 * K₂ * r ^ 2 + K₁ * Δ :=
+      (norm_add_le _ _).trans (add_le_add h1 h2)
+    calc r⁻¹ * ‖(Φ p0 - dΦ 0 p0) + dΦ 0 (p0 - r • e_r θt)‖
+        ≤ r⁻¹ * (4 * K₂ * r ^ 2 + K₁ * Δ) := mul_le_mul_of_nonneg_left htot (le_of_lt (inv_pos.2 hr_pos))
+      _ = 4 * K₂ * r + K₁ * (Δ / r) := by field_simp [ne_of_gt hr_pos]
+  -- Part 2: Lipschitz bound on `[-h, h]` via MVT.
+  refine ⟨hC0, ?_⟩
+  set E : ℝ → Pt := fun s => C s - qE - s • uE
+  set E' : ℝ → Pt := fun s =>
+    r⁻¹ • dΦ (g (θStar + s) • e_r (θt + s))
+      (g' (θStar + s) • e_r (θt + s) + g (θStar + s) • e_θ (θt + s)) - uE
+  have hE_deriv : ∀ s ∈ Set.Icc (-h) h, HasDerivAt E (E' s) s := by
+    intro s hs
+    have hs_half : s ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
+    have hc := hcoil s hs_half
+    have harg1 : HasDerivAt (fun t : ℝ => θStar + t) 1 s := (hasDerivAt_id s).const_add θStar
+    have harg2 : HasDerivAt (fun t : ℝ => θt + t) 1 s := (hasDerivAt_id s).const_add θt
+    have hg_d : HasDerivAt (fun t : ℝ => g (θStar + t)) (g' (θStar + s)) s := by
+      have h : HasDerivAt (g ∘ fun t : ℝ => θStar + t) (g' (θStar + s) * 1) s :=
+        (hg_deriv (θStar + s) hc.1).comp s harg1
+      rw [mul_one] at h
+      exact h
+    have her_d : HasDerivAt (fun t : ℝ => e_r (θt + t)) (e_θ (θt + s)) s := by
+      have hcos : HasDerivAt (fun t : ℝ => Real.cos (θt + t)) (-Real.sin (θt + s)) s := by
+        simpa only [mul_one] using harg2.cos
+      have hsin : HasDerivAt (fun t : ℝ => Real.sin (θt + t)) (Real.cos (θt + s)) s := by
+        simpa only [mul_one] using harg2.sin
+      exact hcos.prodMk hsin
+    have hτ_d : HasDerivAt (fun t : ℝ => g (θStar + t) • e_r (θt + t))
+        (g' (θStar + s) • e_r (θt + s) + g (θStar + s) • e_θ (θt + s)) s := by
+      have h := hg_d.smul her_d
+      rw [add_comm] at h
+      exact h
+    have hC_d : HasDerivAt C (r⁻¹ • dΦ (g (θStar + s) • e_r (θt + s))
+        (g' (θStar + s) • e_r (θt + s) + g (θStar + s) • e_θ (θt + s))) s :=
+      ((hΦ _).comp_hasDerivAt s hτ_d).const_smul r⁻¹
+    have hlin_d : HasDerivAt (fun t : ℝ => t • uE) uE s := by
+      simpa using (hasDerivAt_id s).smul_const uE
+    exact (hC_d.sub_const qE).sub hlin_d
+  have hE'_bound : ∀ s ∈ Set.Icc (-h) h, ‖E' s‖ ≤ 8 * K₂ * r + K₁ * (2 * (Δ / r) + h) := by
+    intro s hs
+    have hs_half : s ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
+    have hc := hcoil s hs_half
+    have hs_abs : |s| ≤ h := abs_le.2 hs
+    set τs : Pt := g (θStar + s) • e_r (θt + s)
+    set v_s : Pt := (g' (θStar + s) / r) • e_r (θt + s) + (g (θStar + s) / r) • e_θ (θt + s)
+    have hτ_norm : ‖τs‖ ≤ 2 * r := by
+      have hg0 : 0 ≤ g (θStar + s) := le_of_lt (hg_pos _ hc.1)
+      have hg2 : g (θStar + s) ≤ 2 * r := by linarith [(abs_le.1 hc.2.1).2]
+      dsimp only [τs]
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hg0]
+      calc g (θStar + s) * ‖e_r (θt + s)‖ ≤ (2 * r) * 1 :=
+            mul_le_mul hg2 (norm_e_r_le _) (norm_nonneg _) (by positivity)
+        _ = 2 * r := mul_one _
+    have hv_diff : ‖v_s - e_θ θt‖ ≤ 2 * (Δ / r) + h := by
+      have hsplit : v_s - e_θ θt =
+          (g' (θStar + s) / r) • e_r (θt + s) +
+          ((g (θStar + s) - r) / r) • e_θ (θt + s) +
+          (e_θ (θt + s) - e_θ θt) := by
+        apply Prod.ext <;> simp [v_s, sub_div, div_self (ne_of_gt hr_pos)] <;> ring
+      rw [hsplit]
+      have ha1 : ‖(g' (θStar + s) / r) • e_r (θt + s)‖ ≤ Δ / r := by
+        rw [norm_smul, Real.norm_eq_abs, abs_div, abs_of_pos hr_pos]
+        calc |g' (θStar + s)| / r * ‖e_r (θt + s)‖ ≤ (Δ / r) * 1 :=
+              mul_le_mul (div_le_div_of_nonneg_right hc.2.2 (le_of_lt hr_pos))
+                (norm_e_r_le _) (norm_nonneg _) (by positivity)
+          _ = Δ / r := mul_one _
+      have ha2 : ‖((g (θStar + s) - r) / r) • e_θ (θt + s)‖ ≤ Δ / r := by
+        rw [norm_smul, Real.norm_eq_abs, abs_div, abs_of_pos hr_pos]
+        calc |g (θStar + s) - r| / r * ‖e_θ (θt + s)‖ ≤ (Δ / r) * 1 :=
+              mul_le_mul (div_le_div_of_nonneg_right hc.2.1 (le_of_lt hr_pos))
+                (norm_e_θ_le _) (norm_nonneg _) (by positivity)
+          _ = Δ / r := mul_one _
+      have ha3 : ‖e_θ (θt + s) - e_θ θt‖ ≤ h := by
+        have hsub : |(θt + s) - θt| = |s| := by rw [add_sub_cancel_left]
+        exact (hsub ▸ norm_e_θ_sub_le _ _).trans hs_abs
+      have htri := (norm_add_le ((g' (θStar + s) / r) • e_r (θt + s) +
+          ((g (θStar + s) - r) / r) • e_θ (θt + s)) (e_θ (θt + s) - e_θ θt)).trans
+          (add_le_add (norm_add_le _ _) le_rfl)
+      linarith
+    have hv_norm : ‖v_s‖ ≤ 4 := by
+      have htri : ‖v_s‖ ≤ ‖v_s - e_θ θt‖ + ‖e_θ θt‖ := by
+        simpa [sub_add_cancel] using norm_add_le (v_s - e_θ θt) (e_θ θt)
+      have hΔr : Δ / r ≤ 1 := (div_le_one hr_pos).2 hΔ_le_r
+      linarith [norm_e_θ_le θt]
+    have hE'eq : E' s = (dΦ τs - dΦ 0) v_s + dΦ 0 (v_s - e_θ θt) := by
+      have hsm : r⁻¹ • dΦ τs (g' (θStar + s) • e_r (θt + s) + g (θStar + s) • e_θ (θt + s)) =
+          dΦ τs v_s := by
+        rw [← map_smul]
+        congr 1
+        apply Prod.ext <;> simp [v_s, div_eq_inv_mul] <;> ring
+      dsimp only [E', uE]
+      rw [hsm, sub_apply, map_sub]
+      abel
+    rw [hE'eq]
+    have hb1 : ‖(dΦ τs - dΦ 0) v_s‖ ≤ 8 * K₂ * r := by
+      calc ‖(dΦ τs - dΦ 0) v_s‖ ≤ ‖dΦ τs - dΦ 0‖ * ‖v_s‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ (K₂ * ‖τs - 0‖) * 4 :=
+            mul_le_mul (hK₂ τs (hτ_disk s hs) 0 h0_disk) hv_norm (norm_nonneg _) (by positivity)
+        _ = 4 * K₂ * ‖τs‖ := by rw [sub_zero]; ring
+        _ ≤ 4 * K₂ * (2 * r) := by nlinarith
+        _ = 8 * K₂ * r := by ring
+    have hb2 : ‖dΦ 0 (v_s - e_θ θt)‖ ≤ K₁ * (2 * (Δ / r) + h) := by
+      calc ‖dΦ 0 (v_s - e_θ θt)‖ ≤ ‖dΦ 0‖ * ‖v_s - e_θ θt‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ K₁ * (2 * (Δ / r) + h) := mul_le_mul hK1_0 hv_diff (norm_nonneg _) hK₁_nonneg
+    exact (norm_add_le _ _).trans (add_le_add hb1 hb2)
+  intro s₁ hs₁ s₂ hs₂
+  have hmvt := (convex_Icc (-h) h).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun s hs => (hE_deriv s hs).hasDerivWithinAt) hE'_bound hs₂ hs₁
+  simpa [E, Real.norm_eq_abs] using hmvt
+
+set_option maxHeartbeats 400000 in
+/-- **Theorem 4.1 (Concentric-Coil Spiral Theorem, Case A)**:
+Let `Φ` be `C²` near `0` with `Φ(0) = 0` and invertible non-similarity differential `dΦ₀`
+(so `dΦ₀(S¹)` is a non-circular ellipse), and let `σ(θ) = g(θ) e_r(θ)` be a convex decreasing
+spiral arm with `Δ(r) / r → 0` as `r → 0⁺`.
+Then for every `ε > 0`, `Φ(σ)` contains a non-degenerate inscribed square of `ℓ^∞`-side length
+in `(0, ε)`. -/
+theorem theorem_boss2_spiral_caseA
+    {Φ : Pt → Pt} {dΦ : Pt → (Pt →L[ℝ] Pt)}
+    {R_dom K₁ K₂ : ℝ} (hR_dom : 0 < R_dom) (hK₁_nonneg : 0 ≤ K₁) (hK₂_nonneg : 0 ≤ K₂)
+    (hΦ_zero : Φ 0 = 0)
+    (hΦ : ∀ p, HasFDerivAt Φ (dΦ p) p)
+    (hK₁ : ∀ p ∈ disk R_dom, ‖dΦ p‖ ≤ K₁)
+    (hK₂ : ∀ p ∈ disk R_dom, ∀ q ∈ disk R_dom, ‖dΦ p - dΦ q‖ ≤ K₂ * ‖p - q‖)
+    (hdetA : (dΦ 0 (1, 0)).1 * (dΦ 0 (0, 1)).2 - (dΦ 0 (1, 0)).2 * (dΦ 0 (0, 1)).1 ≠ 0)
+    (hnot_sim : ¬ ∃ c : ℝ, 0 < c ∧ ∀ v : Pt, euclNorm (dΦ 0 v) = c * euclNorm v)
+    {g g' : ℝ → ℝ} {θ₀ : ℝ}
+    (hg_deriv : ∀ θ ≥ θ₀, HasDerivAt g (g' θ) θ)
+    (hg_pos : ∀ θ ≥ θ₀, 0 < g θ)
+    (hg_anti : StrictAntiOn g (Set.Ici θ₀))
+    (hg_tendsto : Filter.Tendsto g Filter.atTop (nhds 0))
+    (hg'_anti : AntitoneOn (fun θ => |g' θ|) (Set.Ici θ₀))
+    (hgap : Filter.Tendsto (fun r => coilGap g g' θ₀ r / r)
+      (nhdsWithin 0 (Set.Ioi 0)) (nhds 0)) :
+    ∀ ε > 0, ∃ θ : Fin 4 → ℝ, (∀ k, θ₀ ≤ θ k) ∧
+      let Q : Quad := fun k => Φ (g (θ k) • e_r (θ k))
+      F Q = 0 ∧ 0 < ‖Q 1 - Q 0‖ ∧ ‖Q 1 - Q 0‖ < ε := by
+  intro ε hε
+  obtain ⟨θE, hQE_sq, hQE_nd, hdet_nz⟩ :=
+    exists_nondeg_ellipse_square_of_not_similarity (dΦ 0) hdetA hnot_sim
+  let QE : Quad := fun k => dΦ 0 (e_r (θE k))
+  let uE : Quad := fun k => dΦ 0 (e_θ (θE k))
+  set s0 : ℝ := ‖QE 1 - QE 0‖
+  have hs0_pos : 0 < s0 := norm_pos_iff.2 (sub_ne_zero.2 hQE_nd.symm)
+  have h0_disk : (0 : Pt) ∈ disk R_dom := by
+    change (0 : ℝ) ^ 2 + (0 : ℝ) ^ 2 ≤ R_dom ^ 2; nlinarith [sq_nonneg R_dom]
+  have huE_norm : ‖uE‖ ≤ K₁ := by
+    rw [pi_norm_le_iff_of_nonneg hK₁_nonneg]
+    intro k
+    calc ‖dΦ 0 (e_θ (θE k))‖ ≤ ‖dΦ 0‖ * ‖e_θ (θE k)‖ := ContinuousLinearMap.le_opNorm _ _
+      _ ≤ K₁ * 1 := mul_le_mul (hK₁ 0 h0_disk) (norm_e_θ_le _) (norm_nonneg _) hK₁_nonneg
+      _ = K₁ := mul_one _
+  let L_equiv := L_op_equiv uE hdet_nz
+  obtain ⟨C_E, hCE_pos, hCE_ge⟩ : ∃ C_E : ℝ, 0 < C_E ∧
+      192 * K₁ ^ 3 / |(squareMatrix uE).det| ≤ C_E :=
+    ⟨192 * K₁ ^ 3 / |(squareMatrix uE).det| + 1, by positivity, by linarith⟩
+  have hCE : ‖(L_equiv.symm : Vec4 →L[ℝ] Vec4)‖ ≤ C_E :=
+    (norm_L_op_equiv_symm_le_cramer uE hdet_nz hK₁_nonneg huE_norm).trans hCE_ge
+  -- Fix `r`-independent half-width `h := min (1/2) (1 / (16 * C_E * (K₁ + 1)))`.
+  obtain ⟨h, hh_pos, hh_half, hh_contr⟩ : ∃ h : ℝ, 0 < h ∧ h ≤ 1 / 2 ∧
+      4 * C_E * (K₁ * h) ≤ 1 / 4 := by
+    refine ⟨min (1 / 2) (1 / (16 * C_E * (K₁ + 1))), by positivity, min_le_left _ _, ?_⟩
+    have hle : min (1 / 2) (1 / (16 * C_E * (K₁ + 1))) ≤ 1 / (16 * C_E * (K₁ + 1)) := min_le_right _ _
+    have h1 : 4 * C_E * (K₁ * min (1 / 2) (1 / (16 * C_E * (K₁ + 1)))) ≤
+        4 * C_E * (K₁ * (1 / (16 * C_E * (K₁ + 1)))) := by gcongr
+    have h2 : 4 * C_E * (K₁ * (1 / (16 * C_E * (K₁ + 1)))) ≤ 1 / 4 := by
+      have hpos : 0 < 16 * C_E * (K₁ + 1) := by positivity
+      have heq : 4 * C_E * (K₁ * (1 / (16 * C_E * (K₁ + 1)))) =
+          (4 * C_E * K₁) / (16 * C_E * (K₁ + 1)) := by ring
+      rw [heq, div_le_iff₀ hpos]
+      nlinarith
+    exact h1.trans h2
+  -- Choose threshold `target > 0` for `Δ(r) / r` and radius `r > 0`.
+  obtain ⟨target, htarget_pos, ht_one, ht_contr, ht_rad, ht_side⟩ :
+      ∃ target : ℝ, 0 < target ∧ target ≤ 1 ∧
+        8 * C_E * K₁ * target ≤ 1 / 8 ∧
+        8 * C_E * (K₁ * target) ≤ h / 2 ∧
+        (8 * C_E * K₁ + 2) * (K₁ * target) ≤ s0 / 8 := by
+    refine ⟨min (min 1 (1 / (64 * C_E * (K₁ + 1))))
+                (min (h / (16 * C_E * (K₁ + 1)))
+                     (s0 / (8 * (8 * C_E * K₁ + 2) * (K₁ + 1)))),
+      by positivity,
+      le_trans (min_le_left _ _) (min_le_left _ _), ?_, ?_, ?_⟩
+    · have hle : min (min 1 (1 / (64 * C_E * (K₁ + 1))))
+          (min (h / (16 * C_E * (K₁ + 1))) (s0 / (8 * (8 * C_E * K₁ + 2) * (K₁ + 1)))) ≤
+          1 / (64 * C_E * (K₁ + 1)) :=
+        le_trans (min_le_left _ _) (min_le_right _ _)
+      have hpos : 0 < 64 * C_E * (K₁ + 1) := by positivity
+      have hmul := (le_div_iff₀ hpos).1 hle
+      nlinarith
+    · have hle : min (min 1 (1 / (64 * C_E * (K₁ + 1))))
+          (min (h / (16 * C_E * (K₁ + 1))) (s0 / (8 * (8 * C_E * K₁ + 2) * (K₁ + 1)))) ≤
+          h / (16 * C_E * (K₁ + 1)) :=
+        le_trans (min_le_right _ _) (min_le_left _ _)
+      have hpos : 0 < 16 * C_E * (K₁ + 1) := by positivity
+      have hmul := (le_div_iff₀ hpos).1 hle
+      nlinarith
+    · have hle : min (min 1 (1 / (64 * C_E * (K₁ + 1))))
+          (min (h / (16 * C_E * (K₁ + 1))) (s0 / (8 * (8 * C_E * K₁ + 2) * (K₁ + 1)))) ≤
+          s0 / (8 * (8 * C_E * K₁ + 2) * (K₁ + 1)) :=
+        le_trans (min_le_right _ _) (min_le_right _ _)
+      have hpos : 0 < 8 * (8 * C_E * K₁ + 2) * (K₁ + 1) := by positivity
+      have hmul := (le_div_iff₀ hpos).1 hle
+      nlinarith
+  have hev_gap := (Metric.tendsto_nhdsWithin_nhds.1 hgap) target htarget_pos
+  obtain ⟨δ_gap, hδ_gap_pos, hδ_gap⟩ := hev_gap
+  have hg_hi_pos : 0 < g (θ₀ + 4 * Real.pi) := hg_pos (θ₀ + 4 * Real.pi) (by linarith [Real.pi_pos])
+  obtain ⟨r, hr_pos, hr_Rdom, hr_gap, hr_g, hr_contr, hr_rad, hr_side, hr_ε⟩ :
+      ∃ r : ℝ, 0 < r ∧
+        2 * r ≤ R_dom ∧
+        r < δ_gap ∧
+        r < g (θ₀ + 4 * Real.pi) ∧
+        4 * C_E * (8 * K₂ * r) ≤ 1 / 8 ∧
+        8 * C_E * (4 * K₂ * r) ≤ h / 2 ∧
+        (8 * C_E * K₁ + 2) * (4 * K₂ * r) ≤ s0 / 8 ∧
+        r * (3 / 2 * s0) < ε := by
+    let B : ℝ := min
+      (min (min (R_dom / 2) (δ_gap / 2))
+           (min (g (θ₀ + 4 * Real.pi) / 2) (1 / (256 * C_E * (K₂ + 1)))))
+      (min (min (h / (64 * C_E * (K₂ + 1))) (s0 / (32 * (8 * C_E * K₁ + 2) * (K₂ + 1))))
+           (ε / (2 * s0)))
+    have hB_pos : 0 < B := by positivity
+    refine ⟨B, hB_pos, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · have : B ≤ R_dom / 2 := le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (min_le_left _ _))
+      linarith
+    · have : B ≤ δ_gap / 2 := le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (min_le_right _ _))
+      linarith
+    · have : B ≤ g (θ₀ + 4 * Real.pi) / 2 := le_trans (min_le_left _ _) (le_trans (min_le_right _ _) (min_le_left _ _))
+      linarith
+    · have hle : B ≤ 1 / (256 * C_E * (K₂ + 1)) :=
+        le_trans (min_le_left _ _) (le_trans (min_le_right _ _) (min_le_right _ _))
+      have hmul := (le_div_iff₀ (by positivity : 0 < 256 * C_E * (K₂ + 1))).1 hle
+      nlinarith
+    · have hle : B ≤ h / (64 * C_E * (K₂ + 1)) :=
+        le_trans (min_le_right _ _) (le_trans (min_le_left _ _) (min_le_left _ _))
+      have hmul := (le_div_iff₀ (by positivity : 0 < 64 * C_E * (K₂ + 1))).1 hle
+      nlinarith
+    · have hle : B ≤ s0 / (32 * (8 * C_E * K₁ + 2) * (K₂ + 1)) :=
+        le_trans (min_le_right _ _) (le_trans (min_le_left _ _) (min_le_right _ _))
+      have hmul := (le_div_iff₀ (by positivity : 0 < 32 * (8 * C_E * K₁ + 2) * (K₂ + 1))).1 hle
+      nlinarith
+    · have hle : B ≤ ε / (2 * s0) := le_trans (min_le_right _ _) (min_le_right _ _)
+      have hmul := (le_div_iff₀ (by positivity : 0 < 2 * s0)).1 hle
+      nlinarith
+  set Δ : ℝ := coilGap g g' θ₀ r
+  have hΔ_nonneg : 0 ≤ Δ := coilGap_nonneg _ _ _ _
+  have hΔ_div_le : Δ / r ≤ target := by
+    have hlt := hδ_gap hr_pos (by rw [Real.dist_eq, sub_zero, abs_of_pos hr_pos]; exact hr_gap)
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (div_nonneg hΔ_nonneg (le_of_lt hr_pos))] at hlt
+    exact le_of_lt hlt
+  have hΔ_le_r : Δ ≤ r := by
+    have : Δ / r ≤ 1 := hΔ_div_le.trans ht_one
+    exact (div_le_one hr_pos).1 this
+  -- Pick 4 coil points `θStar k ≡ θE k (mod 2π)` at radius `r`.
+  have hcoils : ∀ k : Fin 4,
+      ∃ (θStar : ℝ) (m : ℤ),
+        θStar = θE k + (m : ℝ) * (2 * Real.pi) ∧
+        θ₀ + 2 * Real.pi ≤ θStar ∧
+        ∀ δ ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2),
+          θ₀ ≤ θStar + δ ∧ |g (θStar + δ) - r| ≤ Δ ∧ |g' (θStar + δ)| ≤ Δ :=
+    fun k => exists_coil_point hg_deriv hg_anti hg_tendsto hg'_anti hr_pos hr_g (θE k)
+  choose θStar mInt hmInt _ hcoil_prop using hcoils
+  let Ck : Fin 4 → ℝ → Pt := fun k s => r⁻¹ • Φ (g (θStar k + s) • e_r (θE k + s))
+  set η : ℝ := 4 * K₂ * r + K₁ * (Δ / r)
+  set lam : ℝ := 8 * K₂ * r + K₁ * (2 * (Δ / r) + h)
+  have hCk_arc : ∀ k : Fin 4,
+      ‖Ck k 0 - QE k‖ ≤ η ∧
+      ∀ s₁ ∈ Set.Icc (-h) h, ∀ s₂ ∈ Set.Icc (-h) h,
+        ‖(Ck k s₁ - QE k - s₁ • uE k) - (Ck k s₂ - QE k - s₂ • uE k)‖ ≤ lam * |s₁ - s₂| :=
+    fun k => spiral_arc_error_and_lipschitz_caseA hK₁_nonneg hK₂_nonneg hΦ_zero hΦ hK₁ hK₂
+      hg_deriv hg_pos hr_pos hΔ_nonneg hΔ_le_r (le_of_lt hh_pos) hh_half hr_Rdom (hcoil_prop k)
+  have h_contr : 4 * C_E * lam ≤ 1 / 2 := by
+    have hΔt : 4 * C_E * (K₁ * (2 * (Δ / r))) ≤ 1 / 8 := by
+      calc 4 * C_E * (K₁ * (2 * (Δ / r))) = 8 * C_E * K₁ * (Δ / r) := by ring
+        _ ≤ 8 * C_E * K₁ * target := mul_le_mul_of_nonneg_left hΔ_div_le (by positivity)
+        _ ≤ 1 / 8 := ht_contr
+    have hexp : 4 * C_E * lam = 4 * C_E * (8 * K₂ * r) + 4 * C_E * (K₁ * (2 * (Δ / r))) + 4 * C_E * (K₁ * h) := by
+      dsimp only [lam]; ring
+    linarith
+  have h_rad : 8 * C_E * η ≤ h := by
+    have hΔr : 8 * C_E * (K₁ * (Δ / r)) ≤ h / 2 := by
+      calc 8 * C_E * (K₁ * (Δ / r)) ≤ 8 * C_E * (K₁ * target) :=
+            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hΔ_div_le hK₁_nonneg) (by positivity)
+        _ ≤ h / 2 := ht_rad
+    have hexp : 8 * C_E * η = 8 * C_E * (4 * K₂ * r) + 8 * C_E * (K₁ * (Δ / r)) := by
+      dsimp only [η]; ring
+    linarith
+  obtain ⟨sStar, hs_norm, hF_sol, _⟩ := lemma_transverse_contraction
+    QE uE hQE_sq L_equiv (L_op_equiv_toCLM uE hdet_nz)
+    (C_L := C_E) (h := h) (η := η) (lam := lam)
+    (le_of_lt hCE_pos) hCE (by positivity) (by positivity) Ck
+    (fun k => (hCk_arc k).1) (fun k => (hCk_arc k).2) h_contr h_rad
+  let θ_sol : Fin 4 → ℝ := fun k => θStar k + sStar k
+  have hs_le_h : ∀ k, |sStar k| ≤ h := fun k =>
+    ((norm_vec4_le_iff (by positivity : 0 ≤ 8 * C_E * η)).1 hs_norm k).trans h_rad
+  have hθ_ge : ∀ k, θ₀ ≤ θ_sol k := by
+    intro k
+    have hs_half : sStar k ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2) :=
+      abs_le.1 ((hs_le_h k).trans hh_half)
+    exact (hcoil_prop k _ hs_half).1
+  let Q_sol : Quad := fun k => Φ (g (θ_sol k) • e_r (θ_sol k))
+  have hQ_eq : Q_sol = r • (fun k => Ck k (sStar k)) := by
+    funext k
+    have her_eq : e_r (θ_sol k) = e_r (θE k + sStar k) := by
+      have harg : θ_sol k = (θE k + sStar k) + (mInt k : ℝ) * (2 * Real.pi) := by
+        dsimp only [θ_sol]; rw [hmInt k]; ring
+      rw [harg]
+      apply Prod.ext
+      · exact Real.cos_add_int_mul_two_pi _ _
+      · exact Real.sin_add_int_mul_two_pi _ _
+    dsimp only [Q_sol, Ck, Pi.smul_apply]
+    rw [her_eq, smul_smul, mul_inv_cancel₀ (ne_of_gt hr_pos), one_smul]
+  have hFQ : F Q_sol = 0 := by
+    rw [hQ_eq, map_smul, hF_sol, smul_zero]
+  have hshift_k : ∀ k, ‖Ck k (sStar k) - QE k‖ ≤ s0 / 4 := by
+    intro k
+    have hsplit : Ck k (sStar k) - QE k =
+        sStar k • uE k + ((Ck k (sStar k) - QE k - sStar k • uE k) -
+          (Ck k 0 - QE k - (0 : ℝ) • uE k)) + (Ck k 0 - QE k) := by
+      simp only [zero_smul, sub_zero]; abel
+    rw [hsplit]
+    have hsk_ρ : |sStar k| ≤ 8 * C_E * η :=
+      (norm_vec4_le_iff (by positivity : 0 ≤ 8 * C_E * η)).1 hs_norm k
+    have hu_k : ‖uE k‖ ≤ K₁ := (norm_le_pi_norm uE k).trans huE_norm
+    have h1 : ‖sStar k • uE k‖ ≤ K₁ * (8 * C_E * η) := by
+      rw [norm_smul, Real.norm_eq_abs]
+      calc |sStar k| * ‖uE k‖ ≤ (8 * C_E * η) * K₁ :=
+            mul_le_mul hsk_ρ hu_k (norm_nonneg _) (by positivity)
+        _ = K₁ * (8 * C_E * η) := mul_comm _ _
+    have h2 : ‖(Ck k (sStar k) - QE k - sStar k • uE k) - (Ck k 0 - QE k - (0 : ℝ) • uE k)‖ ≤ η := by
+      have hs_mem : sStar k ∈ Set.Icc (-h) h := abs_le.1 (hs_le_h k)
+      have h0_mem : (0 : ℝ) ∈ Set.Icc (-h) h := ⟨by linarith [hh_pos], by linarith [hh_pos]⟩
+      have hlip := (hCk_arc k).2 (sStar k) hs_mem 0 h0_mem
+      rw [sub_zero] at hlip
+      calc ‖(Ck k (sStar k) - QE k - sStar k • uE k) - (Ck k 0 - QE k - (0 : ℝ) • uE k)‖
+          ≤ lam * |sStar k| := hlip
+        _ ≤ lam * (8 * C_E * η) := mul_le_mul_of_nonneg_left hsk_ρ (by positivity)
+        _ = (4 * C_E * lam) * (2 * η) := by ring
+        _ ≤ (1 / 2 : ℝ) * (2 * η) := mul_le_mul_of_nonneg_right h_contr (by positivity)
+        _ = η := by ring
+    have h3 : ‖Ck k 0 - QE k‖ ≤ η := (hCk_arc k).1
+    have htri := (norm_add_le (sStar k • uE k + ((Ck k (sStar k) - QE k - sStar k • uE k) -
+        (Ck k 0 - QE k - (0 : ℝ) • uE k))) (Ck k 0 - QE k)).trans (add_le_add (norm_add_le _ _) le_rfl)
+    have hη_side : (8 * C_E * K₁ + 2) * η ≤ s0 / 4 := by
+      have hΔs : (8 * C_E * K₁ + 2) * (K₁ * (Δ / r)) ≤ s0 / 8 := by
+        calc (8 * C_E * K₁ + 2) * (K₁ * (Δ / r))
+            ≤ (8 * C_E * K₁ + 2) * (K₁ * target) :=
+              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hΔ_div_le hK₁_nonneg) (by positivity)
+          _ ≤ s0 / 8 := ht_side
+      have hexp : (8 * C_E * K₁ + 2) * η =
+          (8 * C_E * K₁ + 2) * (4 * K₂ * r) + (8 * C_E * K₁ + 2) * (K₁ * (Δ / r)) := by
+        dsimp only [η]; ring
+      linarith
+    have hcomb : K₁ * (8 * C_E * η) + η + η = (8 * C_E * K₁ + 2) * η := by ring
+    linarith
+  have hC_side_lo : s0 / 2 ≤ ‖Ck 1 (sStar 1) - Ck 0 (sStar 0)‖ := by
+    have htri : ‖QE 1 - QE 0‖ ≤
+        ‖Ck 1 (sStar 1) - Ck 0 (sStar 0)‖ + ‖Ck 1 (sStar 1) - QE 1‖ + ‖Ck 0 (sStar 0) - QE 0‖ := by
+      have hid : QE 1 - QE 0 =
+          (Ck 1 (sStar 1) - Ck 0 (sStar 0)) - (Ck 1 (sStar 1) - QE 1) + (Ck 0 (sStar 0) - QE 0) := by abel
+      rw [hid]
+      exact (norm_add_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl)
+    linarith [hshift_k 0, hshift_k 1]
+  have hC_side_hi : ‖Ck 1 (sStar 1) - Ck 0 (sStar 0)‖ ≤ 3 / 2 * s0 := by
+    have htri : ‖Ck 1 (sStar 1) - Ck 0 (sStar 0)‖ ≤
+        ‖QE 1 - QE 0‖ + ‖Ck 1 (sStar 1) - QE 1‖ + ‖Ck 0 (sStar 0) - QE 0‖ := by
+      have hid : Ck 1 (sStar 1) - Ck 0 (sStar 0) =
+          (QE 1 - QE 0) + (Ck 1 (sStar 1) - QE 1) - (Ck 0 (sStar 0) - QE 0) := by abel
+      rw [hid]
+      exact (norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
+    linarith [hshift_k 0, hshift_k 1]
+  have hQ_side_eq : ‖Q_sol 1 - Q_sol 0‖ = r * ‖Ck 1 (sStar 1) - Ck 0 (sStar 0)‖ := by
+    have h1 : Q_sol 1 - Q_sol 0 = r • (Ck 1 (sStar 1) - Ck 0 (sStar 0)) := by
+      rw [hQ_eq]; simp [smul_sub]
+    rw [h1, norm_smul, Real.norm_eq_abs, abs_of_pos hr_pos]
+  refine ⟨θ_sol, hθ_ge, hFQ, ?_, ?_⟩
+  · change 0 < ‖Q_sol 1 - Q_sol 0‖
+    rw [hQ_side_eq]
+    have : 0 < r * (s0 / 2) := by positivity
+    nlinarith
+  · change ‖Q_sol 1 - Q_sol 0‖ < ε
+    rw [hQ_side_eq]
+    have hle : r * ‖Ck 1 (sStar 1) - Ck 0 (sStar 0)‖ ≤ r * (3 / 2 * s0) :=
+      mul_le_mul_of_nonneg_left hC_side_hi (le_of_lt hr_pos)
+    linarith
+
+/-- Infinite-set corollary of Theorem 4.1 (Case A): any warped spiral satisfying the Case A
+hypotheses contains infinitely many pairwise distinct non-degenerate inscribed squares. -/
+theorem theorem_boss2_infinite_squares_caseA
+    {Φ : Pt → Pt} {dΦ : Pt → (Pt →L[ℝ] Pt)}
+    {R_dom K₁ K₂ : ℝ} (hR_dom : 0 < R_dom) (hK₁_nonneg : 0 ≤ K₁) (hK₂_nonneg : 0 ≤ K₂)
+    (hΦ_zero : Φ 0 = 0)
+    (hΦ : ∀ p, HasFDerivAt Φ (dΦ p) p)
+    (hK₁ : ∀ p ∈ disk R_dom, ‖dΦ p‖ ≤ K₁)
+    (hK₂ : ∀ p ∈ disk R_dom, ∀ q ∈ disk R_dom, ‖dΦ p - dΦ q‖ ≤ K₂ * ‖p - q‖)
+    (hdetA : (dΦ 0 (1, 0)).1 * (dΦ 0 (0, 1)).2 - (dΦ 0 (1, 0)).2 * (dΦ 0 (0, 1)).1 ≠ 0)
+    (hnot_sim : ¬ ∃ c : ℝ, 0 < c ∧ ∀ v : Pt, euclNorm (dΦ 0 v) = c * euclNorm v)
+    {g g' : ℝ → ℝ} {θ₀ : ℝ}
+    (hg_deriv : ∀ θ ≥ θ₀, HasDerivAt g (g' θ) θ)
+    (hg_pos : ∀ θ ≥ θ₀, 0 < g θ)
+    (hg_anti : StrictAntiOn g (Set.Ici θ₀))
+    (hg_tendsto : Filter.Tendsto g Filter.atTop (nhds 0))
+    (hg'_anti : AntitoneOn (fun θ => |g' θ|) (Set.Ici θ₀))
+    (hgap : Filter.Tendsto (fun r => coilGap g g' θ₀ r / r)
+      (nhdsWithin 0 (Set.Ioi 0)) (nhds 0)) :
+    Set.Infinite { Q : Quad | (∀ k, ∃ θ ≥ θ₀, Q k = Φ (g θ • e_r θ)) ∧ IsNondegSquare Q } := by
+  set S : Set Quad := { Q : Quad | (∀ k, ∃ θ ≥ θ₀, Q k = Φ (g θ • e_r θ)) ∧ IsNondegSquare Q }
+  intro hfin
+  by_cases hne : S.Nonempty
+  · have hfin_img : ((fun Q : Quad => ‖Q 1 - Q 0‖) '' S).Finite := hfin.image _
+    have hne_img : ((fun Q : Quad => ‖Q 1 - Q 0‖) '' S).Nonempty := hne.image _
+    obtain ⟨m, hm_mem, hm_min⟩ := hfin_img.exists_minimal (α := ℝ) hne_img
+    rcases hm_mem with ⟨Qm, hQmS, rfl⟩
+    have hm_pos : 0 < ‖Qm 1 - Qm 0‖ := norm_pos_iff.2 (sub_ne_zero.2 hQmS.2.2.symm)
+    obtain ⟨θ, hθ, hFQ, hpos, hlt⟩ := theorem_boss2_spiral_caseA hR_dom hK₁_nonneg hK₂_nonneg
+      hΦ_zero hΦ hK₁ hK₂ hdetA hnot_sim hg_deriv hg_pos hg_anti hg_tendsto hg'_anti hgap
+      ‖Qm 1 - Qm 0‖ hm_pos
+    let Qnew : Quad := fun k => Φ (g (θ k) • e_r (θ k))
+    have hQnewS : Qnew ∈ S :=
+      ⟨fun k => ⟨θ k, hθ k, rfl⟩, hFQ, fun heq => by
+        have : ‖Qnew 1 - Qnew 0‖ = 0 := by simp [heq]
+        linarith⟩
+    have hnotlt : ¬ ‖Qnew 1 - Qnew 0‖ < ‖Qm 1 - Qm 0‖ := by
+      intro hlt'
+      have hle := hm_min ⟨Qnew, hQnewS, rfl⟩ (le_of_lt hlt')
+      linarith
+    exact hnotlt hlt
+  · obtain ⟨θ, hθ, hFQ, hpos, _⟩ := theorem_boss2_spiral_caseA hR_dom hK₁_nonneg hK₂_nonneg
+      hΦ_zero hΦ hK₁ hK₂ hdetA hnot_sim hg_deriv hg_pos hg_anti hg_tendsto hg'_anti hgap
+      1 zero_lt_one
+    let Qnew : Quad := fun k => Φ (g (θ k) • e_r (θ k))
+    have hQnewS : Qnew ∈ S :=
+      ⟨fun k => ⟨θ k, hθ k, rfl⟩, hFQ, fun heq => by
+        have : ‖Qnew 1 - Qnew 0‖ = 0 := by simp [heq]
+        linarith⟩
+    exact hne ⟨Qnew, hQnewS⟩
+
 /-! ## Explicit Verification of Corollary 4.2 (Logarithmic Double Spiral Boss #2) -/
 
 /-- Area-preserving symmetry killer `Φ(x, y) = (u, y + (3/20) u²)` where `u = x + (1/5) y²`. -/

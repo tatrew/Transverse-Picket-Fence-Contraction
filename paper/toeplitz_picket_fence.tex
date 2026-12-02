@@ -6,6 +6,8 @@
 \usepackage{microtype}
 \usepackage{booktabs}
 \usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
 \theoremstyle{plain}
@@ -30,22 +32,48 @@ Inscribed Squares via Transverse Picket-Fence Contractions:\\
 Lacunary Polar Weierstrass Curves and Warped Logarithmic Spirals}
 
 \author{Elmir Salikhzyanov}
-\date{December 1, 2026}
+\date{December 2, 2026}
 
 \begin{document}
 
 \begin{abstract}
-Toeplitz's inscribed square problem \cite{Toeplitz1911} asks whether every continuous Jordan curve in the plane contains the four vertices of a non-degenerate square. Recent breakthroughs via microlocal sheaf theory and Young integration have resolved the problem for all rectifiable curves and all Jordan curves admitting a continuous Legendrian lift (Asano--Ike \cite[Theorem~1.1]{AsanoIke2024}), as well as all Jordan curves of finite $p$-variation for $1 \le p < 2$ (Li--Pan \cite{LiPan2026}).
+Toeplitz's inscribed square problem \cite{Toeplitz1911} asks whether every continuous Jordan curve in the plane contains the four vertices of a non-degenerate square. Landmark results cover locally monotone curves \cite{Stromquist1989}, curves in thin annuli of ratio $< 1 + \sqrt{2}$ \cite{Matschke2010,Matschke2014}, unions of two Lipschitz graphs with constant $< 1$ \cite{Tao2017}, smooth curves \cite{GreeneLobb2021}, all rectifiable curves and curves admitting a continuous Legendrian lift \cite[Theorem~1.1]{AsanoIke2024}, and all curves of finite $p$-variation for $1 \le p < 2$ \cite{LiPan2026}.
 
-We present a unified, elementary perturbation method---the \emph{transverse picket-fence contraction}---based on a single Banach fixed-point lemma on $(\R^2)^4$ and an explicit trigonometric formula for the $4\times 4$ square Jacobian. We first observe a fundamental symmetry obstruction: for purely radial or purely concentric circle foliations ($\Phi = \id$), the $4\times 4$ Jacobian vanishes identically on every square in $\R^2$ due to homothety and rotation invariance, whereas a nonlinear diffeomorphism $\Phi$ breaks both symmetries and creates transverse intersections. Applying this mechanism yields unconditional proofs of non-degenerate inscribed squares for two explicit families of asymmetric zero-area Jordan curves of infinite $p$-variation for every $p > 0$ (both outside \cite{LiPan2026}):
-(1) strongly lacunary polar Super-Weierstrass curves warped by a global quartic shear diffeomorphism, violating Matschke's $1+\sqrt{2}$ annulus bound for every interior center; while warped polar curves still admit a continuous Legendrian lift in the sense of \cite[Theorem~1.1]{AsanoIke2024}, our method gives an elementary, constructive Cauchy sequence of squares $Q^{(N)} \to Q^{(\infty)}$ with rate $O(\omega_N^{-1})$ and certified side length $\ge \frac{1}{2}$ free of sheaf theory or topological degree; and
-(2) Jordan curves containing a warped logarithmic spiral arm $r = 1/\ln(\theta+3)$, whose Liouville $1$-form integral $\int_0^T \gamma^*\lambda = \frac{1}{2}\int_0^T (\ln(\theta+3))^{-2}\,d\theta + O(1)$ diverges to $+\infty$ at the origin---placing this family strictly outside both \cite{LiPan2026} and Asano--Ike's general Legendrian-lift criterion \cite[Theorem~1.1]{AsanoIke2024}---via a single-step contraction yielding infinitely many inscribed squares of pairwise distinct side lengths.
-All main analytic, geometric, and measure-theoretic results (30 audited theorems, covering Proposition~\ref{prop:det}, Lemma~\ref{lem:contraction}, Theorem~\ref{thm:boss1}, Theorem~\ref{thm:boss2}~(Case~B), and both parts of Corollaries~\ref{cor:boss1} and~\ref{cor:boss2}, including all-centers Matschke violation and Liouville-integral divergence) are formally verified in Lean~4 with Mathlib4 without \texttt{sorry}; only Case~A of Theorem~\ref{thm:boss2} is proved purely analytically in the text.
+We develop an elementary method---the \emph{transverse picket-fence contraction}---based on a Banach fixed-point lemma on $(\R^2)^4$ and an explicit trigonometric formula for the $4\times 4$ square Jacobian. We first observe a symmetry obstruction: for purely radial or concentric-circle foliations ($\Phi = \id$), the $4\times 4$ Jacobian vanishes identically on every square by homothety and rotation invariance, whereas a nonlinear diffeomorphism $\Phi$ breaks both symmetries and creates transverse intersections. This yields unconditional proofs of non-degenerate inscribed squares for two explicit asymmetric zero-area Jordan families outside \cite{Stromquist1989,Matschke2014,Tao2017,LiPan2026} (not locally monotone, infinite $p$-variation for all $p > 0$):
+(1)~strongly lacunary polar Super-Weierstrass curves warped by a global quartic shear, nowhere locally monotone and violating Matschke's $1+\sqrt{2}$ annulus bound for every interior center (ratio $> 6.5$ at $0$, $> 3.56$ everywhere), yielding an elementary constructive Cauchy sequence $Q^{(N)} \to Q^{(\infty)}$ with rate $O(\omega_N^{-1})$ and side length $\ge \frac{1}{2}$; and
+(2)~Jordan curves containing a warped logarithmic spiral arm $r = 1/\ln(\theta+3)$ (including an explicit zero-area closed double spiral), failing local monotonicity at $0$ and having a divergent Liouville $1$-form integral $\int_0^T \gamma^*\lambda \to +\infty$, which via Green's theorem rules out every $C^0$-approximating sequence of smooth Jordan curves with uniformly convergent Liouville primitives---placing this family strictly outside \cite[Theorem~1.1]{AsanoIke2024} as well---via a single-step contraction giving infinitely many inscribed squares of distinct Euclidean side lengths.
+All main analytic, geometric, and measure-theoretic results (38 audited theorems, including \emph{both} Cases~A and~B of Theorem~\ref{thm:boss2}, explicit double-spiral closure, and Liouville divergence) are formally verified in Lean~4 with Mathlib4 without \texttt{sorry}.
 \end{abstract}
 
 \maketitle
 
 \section{Introduction and Linear Square Operator}
+
+Toeplitz's inscribed square conjecture \cite{Toeplitz1911} has seen remarkable progress across geometric topology, symplectic geometry, and rough-path analysis: Stromquist \cite{Stromquist1989} resolved all locally monotone Jordan curves, Matschke \cite{Matschke2010,Matschke2014} established existence inside thin annuli of radius ratio $< 1 + \sqrt{2}$, Tao \cite{Tao2017} introduced an integration framework covering unions of two Lipschitz graphs with constant $< 1$, Greene and Lobb \cite{GreeneLobb2021} settled the rectangular peg problem for smooth curves via symplectic embeddings, Asano and Ike \cite{AsanoIke2024} extended this via microlocal sheaf theory to all rectifiable curves and all Jordan curves admitting a continuous Legendrian lift (Theorem~1.1), and Li and Pan \cite{LiPan2026} used Young integration to cover all Jordan curves of finite $p$-variation for $1 \le p < 2$.
+
+Table~\ref{tab:comparison} summarizes how the two explicit zero-area families studied in Sections~\ref{sec:boss1}--\ref{sec:boss2} stand relative to these criteria; in particular, Boss~\#2 lies strictly outside every criterion listed above.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Position of our two families relative to existing inscribed-square criteria.}
+\label{tab:comparison}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Criterion / Reference & Boss~\#1 (Cor.~\ref{cor:boss1}) & Boss~\#2 (Cor.~\ref{cor:boss2}) \\
+\midrule
+Smooth \cite{GreeneLobb2021} & Fails everywhere & Fails at $0$ \\
+Locally monotone \cite{Stromquist1989} & Fails at every point & Fails at $0$ \\
+Annulus ratio $< 1{+}\sqrt{2}$ \cite{Matschke2010,Matschke2014} & Fails $\forall c \in \operatorname{int}(\gamma)$ & Fails (spirals to $0$) \\
+Two Lipschitz graphs ($L{<}1$) \cite{Tao2017} & Fails everywhere & Fails at $0$ \\
+Finite $p$-var.\ ($1 \le p < 2$) \cite{LiPan2026} & Fails ($V_p = \infty\ \forall p > 0$) & Fails ($V_p = \infty\ \forall p > 0$) \\
+Legendrian lift \cite[Thm.~1.1]{AsanoIke2024} & Satisfied (Rem.~\ref{rem:boss1}) & \textbf{Fails} (Cor.~\ref{cor:boss2}(1)) \\
+\midrule
+\textbf{Picket-fence (this paper)} & \textbf{Proved} (constructive) & \textbf{Proved} (one step, $\infty$ sq.) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Let $\R^2$ and $\R^4$ be equipped with the $\ell^\infty$ (maximum) norms:
 \[
@@ -67,7 +95,7 @@ y_1 - y_2 + y_3 - y_4 \\
 
 The map $F$ encodes the square condition cleanly and linearly:
 \begin{itemize}
-\item $F(P) = 0$ and $P_1 \neq P_2$ hold if and only if $(P_1, P_2, P_3, P_4)$ are the vertices of a positively oriented non-degenerate square in $\R^2$ of side length $\norm{P_2 - P_1}_2 > 0$.
+\item $F(P) = 0$ and $P_1 \neq P_2$ hold if and only if $(P_1, P_2, P_3, P_4)$ are the vertices of a positively oriented non-degenerate square in $\R^2$ of Euclidean side length $\norm{P_2 - P_1}_2 > 0$ (and $\ell^\infty$-side length $\norm{P_2 - P_1}_\infty > 0$, which is also invariant under cyclic permutations of the four vertices because $90^\circ$ rotation is an $\ell^\infty$-isometry).
 \item Each coordinate of $F(E_1, E_2, E_3, E_4)$ is a signed sum of four coordinates of $E_1, \dots, E_4$, hence
 \begin{equation}\label{eq:F-bound}
 \norm{F(E_1, E_2, E_3, E_4)}_\infty \le 4 \max_{1 \le k \le 4} \norm{E_k}_\infty.
@@ -153,13 +181,13 @@ Moreover, by assumption~(1) and~\eqref{eq:F-bound}, $\norm{G(0)}_\infty \le 4 C_
 so $G(B) \subseteq B$. Thus $G|_B : B \to B$ is a contraction with factor $\frac{1}{2}$. By the Banach fixed-point theorem, $G$ has a unique fixed point $s^* \in B$. Since $F(Q) = 0$ and $F$ is linear, $G(s^*) = s^*$ is equivalent to $L s^* + F(E_1(s_1^*), \dots, E_4(s_4^*)) = F(C_1(s_1^*), \dots, C_4(s_4^*)) = 0$.
 \end{proof}
 
-\section{Theorem 1: Lacunary Polar Super-Weierstrass Curves}\label{sec:boss1}
+\section{Lacunary Polar Super-Weierstrass Curves}\label{sec:boss1}
 
 Consider a polar series warped by a $C^2$ diffeomorphism $\Phi : \R^2 \to \R^2$:
 \begin{equation}\label{eq:weierstrass}
 r(\theta) = R_0 + \sum_{n=1}^{\infty} a_n \cos(\omega_n \theta + \phi_n), \qquad \gamma(\theta) := \Phi\big(r(\theta) e_r(\theta)\big),
 \end{equation}
-where $R_0 > 0$, $a_n > 0$, $\omega_n \in \N$, $\phi_n \in \R$, with $r_{\min} := R_0 - \sum_{n=1}^\infty a_n > 0$ and $r_{\max} := R_0 + \sum_{n=1}^\infty a_n < \infty$. Set partial sums $r_N(\theta) := R_0 + \sum_{n=1}^N a_n \cos(\omega_n \theta + \phi_n)$, $\gamma_N(\theta) := \Phi(r_N(\theta) e_r(\theta))$, and $M_N := \sum_{n=1}^N a_n \omega_n$.
+where $R_0 > 0$, $a_n > 0$, $\omega_n \in \N_{>0}$, $\phi_n \in \R$, with $r_{\min} := R_0 - \sum_{n=1}^\infty a_n > 0$ and $r_{\max} := R_0 + \sum_{n=1}^\infty a_n < \infty$. Set partial sums $r_N(\theta) := R_0 + \sum_{n=1}^N a_n \cos(\omega_n \theta + \phi_n)$, $\gamma_N(\theta) := \Phi(r_N(\theta) e_r(\theta))$, and $M_N := \sum_{n=1}^N a_n \omega_n$.
 
 On the compact Euclidean disk $D := \{p \in \R^2 : \norm{p}_2 \le r_{\max}\}$, fix bounds $\norm{d\Phi_p} \le K_1$ and $\norm{d\Phi_p - d\Phi_q} \le K_2 \norm{p - q}_\infty$ (with respect to $\norm{\cdot}_\infty$ on $\R^2$), and let $K_{\mathrm{Lip}}$ satisfy
 \[
@@ -207,7 +235,12 @@ r_N'(\theta) = r_{N-1}'(\theta) - a_N \omega_N \sin(\omega_N \theta + \phi_N) > 
 Moreover, on $J_k$, $|r_{N-1}(\theta) - r_k| \le \frac{2\pi M_{N-1}}{\omega_N} \le \frac{a_N}{4}$. At the endpoints of $J_k$, where $\cos(\omega_N\theta+\phi_N) = \pm \frac{\sqrt{3}}{2}$ and $\frac{\sqrt{3}}{2} \ge \frac{3}{4}$, we obtain $r_N - r_k \le -\frac{a_N}{2}$ on the left and $r_N - r_k \ge +\frac{a_N}{2}$ on the right. Hence $\theta \mapsto r_N(\theta) - r_k$ admits a strictly increasing inverse $\theta = \theta_k^{(N)}(s) \in J_k$ on $[-a_N/2, a_N/2]$ satisfying $|\theta_k^{(N)}(s) - \theta_k| \le \frac{2\pi}{\omega_N}$.
 
 \emph{Step 2 ($M_{N-1}$-free error and Lipschitz bounds).}
-Set $q_k(s) := (r_k + s) e_r(\theta_k^{(N)}(s))$ and $C_k(s) := \Phi(q_k(s))$, with $E_k(s) := C_k(s) - P_k - s u_k$. At $s = 0$, $\norm{q_k(0) - p_k}_\infty \le r_{\max} \frac{2\pi}{\omega_N}$, so $\norm{E_k(0)}_\infty \le K_1 r_{\max} \frac{2\pi}{\omega_N} = \eta_N$ (notice that $M_{N-1}$ drops out completely!). On the closed preimage interval $[\theta_a, \theta_b] \subseteq J_k$ of $[-a_N/2, a_N/2]$, set
+Define $q_k(s) := (r_k + s) e_r(\theta_k^{(N)}(s))$, together with $C_k(s) := \Phi(q_k(s))$ and $E_k(s) := C_k(s) - P_k - s u_k$. At $s = 0$, the angular bound gives
+\[
+\norm{q_k(0) - p_k}_\infty \le r_{\max}\frac{2\pi}{\omega_N}, \qquad
+\norm{E_k(0)}_\infty \le K_1 r_{\max} \frac{2\pi}{\omega_N} = \eta_N
+\]
+(notice that $M_{N-1}$ drops out completely!). On the closed preimage interval $[\theta_a, \theta_b] \subseteq J_k$ of $[-a_N/2, a_N/2]$, set
 \[
 \psi_k(\theta) := \Phi\big(r_N(\theta) e_r(\theta)\big) - P_k - \big(r_N(\theta) - r_k\big) u_k,
 \]
@@ -257,44 +290,125 @@ r(\theta) := 1 + \sum_{n=1}^{\infty} a_n \cos(\omega_n \theta + n), \qquad a_n :
 \]
 Then:
 \begin{enumerate}
-\item $\Phi_{\mathrm{B1}}$ is a global area-preserving $C^\infty$ diffeomorphism of $\R^2$, and $\gamma$ is a Jordan curve of two-dimensional Lebesgue measure $0$ whose $p$-variation is infinite for every $p > 0$ (outside \cite{LiPan2026}) and which violates Matschke's $1+\sqrt{2}$ annulus bound \cite{Matschke2010,Matschke2014} for every interior center $c \in \operatorname{int}(\gamma)$;
+\item $\Phi_{\mathrm{B1}}$ is a global area-preserving $C^\infty$ diffeomorphism of $\R^2$, and $\gamma$ is a Jordan curve of two-dimensional Lebesgue measure $0$ that is nowhere locally monotone (outside \cite{Stromquist1989}), has infinite $p$-variation for every $p > 0$ (outside \cite{LiPan2026}), and violates Matschke's $1+\sqrt{2}$ annulus bound \cite{Matschke2010,Matschke2014} for every interior center $c \in \operatorname{int}(\gamma)$;
 \item $\gamma$ unconditionally contains a non-degenerate inscribed square of $\ell^\infty$-side length at least $\frac{1}{2}$.
 \end{enumerate}
 \end{corollary}
 
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.90]
+  % Left panel: exact plot of Phi_B1(S^1)
+  \begin{scope}[x=1.18cm, y=0.56cm]
+    \draw[->, gray!60, thin] (-2.1,0) -- (1.45,0) node[right, black, font=\scriptsize] {$u$};
+    \draw[->, gray!60, thin] (0,-1.5) -- (0,7.1) node[above, black, font=\scriptsize] {$v$};
+    % Exact curve Phi_B1(S^1)
+    \draw[blue!75!black, thick, smooth] plot coordinates {
+      (1.000,0.000) (0.988,0.028) (0.951,0.019) (0.892,-0.006) (0.813,-0.016) (0.716,0.009) (0.606,0.077)
+      (0.486,0.178) (0.361,0.293) (0.236,0.401) (0.116,0.487) (0.004,0.545) (-0.095,0.579) (-0.180,0.598)
+      (-0.246,0.612) (-0.293,0.629) (-0.320,0.651) (-0.327,0.681) (-0.317,0.719) (-0.290,0.762) (-0.250,0.807)
+      (-0.201,0.852) (-0.146,0.893) (-0.089,0.926) (-0.036,0.950) (0.009,0.966) (0.042,0.976) (0.061,0.984)
+      (0.061,0.991) (0.041,0.997) (0.000,1.000) (-0.063,0.995) (-0.148,0.973) (-0.252,0.928) (-0.373,0.858)
+      (-0.509,0.774) (-0.655,0.706) (-0.806,0.706) (-0.959,0.840) (-1.108,1.172) (-1.250,1.745) (-1.379,2.555)
+      (-1.492,3.541) (-1.586,4.590) (-1.658,5.554) (-1.707,6.286) (-1.732,6.672) (-1.734,6.662) (-1.714,6.273)
+      (-1.673,5.583) (-1.616,4.709) (-1.546,3.771) (-1.466,2.875) (-1.381,2.091) (-1.297,1.454) (-1.216,0.966)
+      (-1.144,0.610) (-1.083,0.360) (-1.038,0.187) (-1.010,0.072) (-1.000,0.000) (-1.010,-0.033) (-1.038,-0.022)
+      (-1.083,0.047) (-1.144,0.195) (-1.216,0.449) (-1.297,0.836) (-1.381,1.374) (-1.466,2.061) (-1.546,2.863)
+      (-1.616,3.709) (-1.673,4.494) (-1.714,5.097) (-1.734,5.403) (-1.732,5.334) (-1.707,4.871) (-1.658,4.068)
+      (-1.586,3.036) (-1.492,1.923) (-1.379,0.878) (-1.250,0.013) (-1.108,-0.610) (-0.959,-0.987) (-0.806,-1.161)
+      (-0.655,-1.196) (-0.509,-1.158) (-0.373,-1.098) (-0.252,-1.047) (-0.148,-1.016) (-0.063,-1.003) (0.000,-1.000)
+      (0.041,-1.000) (0.061,-0.998) (0.061,-0.991) (0.042,-0.980) (0.009,-0.966) (-0.036,-0.952) (-0.089,-0.942)
+      (-0.146,-0.934) (-0.201,-0.930) (-0.250,-0.925) (-0.290,-0.916) (-0.317,-0.899) (-0.327,-0.873) (-0.320,-0.835)
+      (-0.293,-0.786) (-0.246,-0.726) (-0.180,-0.661) (-0.095,-0.597) (0.004,-0.545) (0.116,-0.513) (0.236,-0.507)
+      (0.361,-0.520) (0.486,-0.539) (0.606,-0.541) (0.716,-0.509) (0.813,-0.432) (0.892,-0.319) (0.951,-0.191)
+      (0.988,-0.076) (1.000,0.000)
+    };
+    % Base unit square Q^(0)
+    \draw[red!75!black, thick, dashed] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+    \foreach \pt/\lbl/\pos in {(1,0)/{P_1^{(0)}}/below right, (0,1)/{P_2^{(0)}}/above right, (-1,0)/{P_3^{(0)}}/below left, (0,-1)/{P_4^{(0)}}/below right}{
+      \fill[red!75!black] \pt circle (1.6pt) node[\pos, font=\tiny, black] {$\lbl$};
+    }
+    % Scaled radial pushforward directions u_k^(0)
+    \draw[-{Stealth[length=4pt]}, green!50!black, semithick] (1,0) -- (1.28,0.56);
+    \draw[-{Stealth[length=4pt]}, green!50!black, semithick] (0,1) -- (0.65,1.08);
+    \draw[-{Stealth[length=4pt]}, green!50!black, semithick] (-1,0) -- (-1.28,0.56);
+    \draw[-{Stealth[length=4pt]}, green!50!black, semithick] (0,-1) -- (0.65,-1.08);
+    % High peak at 3pi/4
+    \fill[orange!85!black] (-1.707,6.286) circle (1.8pt) node[right, font=\tiny, black] {$\Phi_{\mathrm{B1}}(e_r(\tfrac{3\pi}{4}))$};
+    \node[font=\scriptsize] at (-0.3,-2.2) {(a) Base curve $\Phi_{\mathrm{B1}}(S^1)$ and $Q^{(0)}$};
+  \end{scope}
+
+  % Right panel: schematic of monotone radial needle J_k
+  \begin{scope}[shift={(4.9,0.4)}, scale=0.92]
+    % Horizontal axis theta and vertical axis r
+    \draw[->, gray!70, thin] (-0.3,0) -- (4.8,0) node[right, black, font=\scriptsize] {$\theta$};
+    \draw[->, gray!70, thin] (0,-0.3) -- (0,3.8) node[above, black, font=\scriptsize] {$r$};
+    % Previous level r_{N-1}(theta)
+    \draw[gray!75!black, thick, dashed] (0.2,1.95) .. controls (1.5,2.05) and (3.0,1.9) .. (4.5,2.08)
+      node[right, font=\tiny] {$r_{N-1}$};
+    % Oscillating r_N(theta)
+    \draw[blue!75!black, semithick]
+      (0.2,2.0) sin (0.55,3.2) cos (0.9,2.0) sin (1.25,0.8) cos (1.6,2.0)
+      sin (1.95,3.25) cos (2.3,2.0) sin (2.65,0.75) cos (3.0,2.0)
+      sin (3.35,3.22) cos (3.7,2.0) sin (4.05,0.82) cos (4.4,2.0);
+    % Highlight monotone needle J_k (ascending branch from ~2.7 to ~3.3)
+    \fill[orange!20, opacity=0.7] (2.78,0) rectangle (3.22,3.4);
+    \draw[red!80!black, very thick] (2.78,1.15) .. controls (2.94,1.75) and (3.06,2.35) .. (3.22,2.90);
+    % Horizontal band r_k +- a_N/2
+    \draw[red!60!black, dotted] (0,2.85) -- (3.22,2.85);
+    \draw[red!60!black, dotted] (0,1.15) -- (2.78,1.15);
+    \node[left, font=\tiny, red!70!black] at (0,2.85) {$r_k{+}\tfrac{a_N}{2}$};
+    \node[left, font=\tiny, red!70!black] at (0,1.15) {$r_k{-}\tfrac{a_N}{2}$};
+    % Old angle theta_k and new angle
+    \fill[black] (2.15,2.0) circle (1.5pt) node[above left, font=\tiny] {$\theta_k^{(N-1)}$};
+    \fill[red!80!black] (3.03,2.15) circle (1.5pt);
+    \draw[<->, thin] (2.15,-0.25) -- (3.22,-0.25) node[midway, below, font=\tiny] {$\le 2\pi/\omega_N$};
+    \node[font=\tiny, orange!70!black] at (3.0,3.55) {$J_k$};
+    \node[font=\scriptsize] at (2.2,-1.15) {(b) $M_{N-1}$-free radial needle on $J_k$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Geometry of Boss~\#1: (a) the exact quartic-sheared unit circle $\Phi_{\mathrm{B1}}(S^1)$ passing through the unit square $Q^{(0)}$ with transverse radial pushforward directions $u_k^{(0)}$ ($\det L_0 = -64$) and peak $v > 6.25$ at $\theta = \frac{3\pi}{4}$; (b) the monotone ascending needle on $J_k$ capturing $r_N(\theta) - r_k \in [-\frac{a_N}{2}, \frac{a_N}{2}]$ with $M_{N-1}$-free offset $\eta_N = O(\omega_N^{-1})$.}
+\label{fig:boss1}
+\end{figure}
+
 \begin{proof}
-\emph{Global diffeomorphism, zero area, all-centers annulus bound, and infinite $p$-variation.}
+\emph{Global diffeomorphism, zero area, all-centers annulus bound, non-local-monotonicity, and infinite $p$-variation.}
 The map $\Phi_{\mathrm{B1}}$ is the composition of the two global polynomial shears $(x,y) \mapsto (x + 4(y^4 - y^2), y)$ and $(u,y) \mapsto (u, y + u^4 - u^2)$, with explicit global $C^\infty$ inverse $y = v - (u^4 - u^2)$, $x = u - 4(y^4 - y^2)$ and $\det J_{\Phi_{\mathrm{B1}}} \equiv 1$. Because $r(\theta) \ge 1 - \frac{1}{2 \cdot 3^{30}} > 0$ is continuous and $2\pi$-periodic, $\gamma$ is a simple closed Jordan curve. By Fubini's theorem the graph of $r$ on $[0, 2\pi]$ has planar Lebesgue measure $0$, and the $C^\infty$ map $(\theta, \rho) \mapsto \Phi_{\mathrm{B1}}(\rho e_r(\theta))$ preserves sets of measure $0$, so $\mathrm{Area}(\gamma) = 0$.
 
-To verify that $\gamma$ violates Matschke's $1 + \sqrt{2}$ annulus bound for \emph{every} interior center $c = (u_0, v_0) \in \operatorname{int}(\gamma)$, write $(x_0, y_0) := \Phi_{\mathrm{B1}}^{-1}(c)$, so $|y_0| \le \norm{(x_0, y_0)}_2 < 1.001$. Along the vertical line $u = u_0$ in the $(u, v)$-plane, $\Phi_{\mathrm{B1}}^{-1}(u_0, y + u_0^4 - u_0^2) = (u_0 - 4(y^4 - y^2), y)$ and the Euclidean distance from $c$ equals $|y - y_0|$. Moving $y$ from $y_0$ to the nearer endpoint $y_{\mathrm{end}} := \pm 1.01$ (so $|y_{\mathrm{end}} - y_0| \le 1.01$ and $\norm{\Phi_{\mathrm{B1}}^{-1}(u_0, y_{\mathrm{end}} + u_0^4 - u_0^2)}_2 \ge 1.01 > r_{\max}$), the intermediate value theorem produces $\theta_1 \in \R$ with $\norm{\gamma(\theta_1) - c}_2 \le 1.01$. On the other hand, $\Phi_{\mathrm{B1}}(e_r(3\pi/4))_2 = \frac{11}{4} + \frac{5}{2}\sqrt{2} > 6.25$ and $\Phi_{\mathrm{B1}}(e_r(3\pi/2)) = (0,-1)$, while $\norm{\gamma(\theta) - \Phi_{\mathrm{B1}}(e_r(\theta))}_2 \le 0.01$, so $\norm{\gamma(3\pi/4) - \gamma(3\pi/2)}_2 > 7.2$. By the triangle inequality, $\theta_2 \in \{3\pi/4, 3\pi/2\}$ satisfies $\norm{\gamma(\theta_2) - c}_2 \ge 3.6$, whence
+To verify that $\gamma$ violates Matschke's $1 + \sqrt{2}$ annulus bound for \emph{every} interior center $c = (u_0, v_0) \in \operatorname{int}(\gamma)$, write $(x_0, y_0) := \Phi_{\mathrm{B1}}^{-1}(c)$, so $|y_0| \le \norm{(x_0, y_0)}_2 < 1.001$. Along the vertical line $u = u_0$ in the $(u, v)$-plane, $\Phi_{\mathrm{B1}}^{-1}(u_0, y + u_0^4 - u_0^2) = (u_0 - 4(y^4 - y^2), y)$ and the Euclidean distance from $c$ equals $|y - y_0|$. Moving $y$ from $y_0$ to the nearer endpoint $y_{\mathrm{end}} := \pm 1.01$ (so $|y_{\mathrm{end}} - y_0| \le 1.01$ and $\norm{\Phi_{\mathrm{B1}}^{-1}(u_0, y_{\mathrm{end}} + u_0^4 - u_0^2)}_2 \ge 1.01 > r_{\max}$), the intermediate value theorem produces $\theta_1 \in \R$ with $\norm{\gamma(\theta_1) - c}_2 \le 1.01$. On the other hand, $\Phi_{\mathrm{B1}}(e_r(3\pi/4)) = (-1 - \frac{\sqrt{2}}{2},\, \frac{11}{4} + \frac{5}{2}\sqrt{2})$ has second coordinate $> 6.25$ and Euclidean norm $> 6.51$, while $\Phi_{\mathrm{B1}}(e_r(3\pi/2)) = (0,-1)$ and $\norm{\gamma(\theta) - \Phi_{\mathrm{B1}}(e_r(\theta))}_2 \le 10^{-4}$. Thus $\norm{\gamma(3\pi/4) - \gamma(3\pi/2)}_2 > 7.2$, so by the triangle inequality $\theta_2 \in \{3\pi/4, 3\pi/2\}$ satisfies $\norm{\gamma(\theta_2) - c}_2 \ge 3.6$, whence
 \[
-\frac{\norm{\gamma(\theta_2) - c}_2}{\norm{\gamma(\theta_1) - c}_2} \ge \frac{3.6}{1.01} > 3.56 > 1 + \sqrt{2} \qquad \forall c \in \operatorname{int}(\gamma)
+\frac{\norm{\gamma(\theta_2) - c}_2}{\norm{\gamma(\theta_1) - c}_2} \ge \frac{3.6}{1.01} > 3.56 > 1 + \sqrt{2} \qquad \forall c \in \operatorname{int}(\gamma),
 \]
-(and at $c = 0$ the ratio exceeds $6.5$; both bounds are verified in Lean~4).
+and at $c = 0$ the ratio exceeds $6.5$ (in Lean~4: {\footnotesize\texttt{boss1Gamma\_\allowbreak outside\_\allowbreak matschke\_\allowbreak all\_\allowbreak centers}} and {\footnotesize\texttt{boss1Gamma\_\allowbreak outside\_\allowbreak matschke\_\allowbreak ratio65}}).
 
-To verify infinite $p$-variation for any $p > 0$, fix a level $n \ge 1$ and select $\omega_n$ disjoint half-periods $[\theta_j^-, \theta_j^+] \subset [0, 2\pi]$ of length $\pi/\omega_n$ on which $\cos(\omega_n \theta + n)$ swings from $-1$ to $+1$. By Example~\ref{ex:boss1}, for all sufficiently large $n$ we have $|r_{n-1}(\theta_j^+) - r_{n-1}(\theta_j^-)| \le \frac{\pi M_{n-1}}{\omega_n} \le \frac{1}{4} a_n$, while the tail obeys $\sum_{m>n} a_m = \frac{1}{2} a_n$. Hence $|r(\theta_j^+) - r(\theta_j^-)| \ge 2a_n - \frac{1}{4} a_n - 2(\frac{1}{2} a_n) = \frac{3}{4} a_n$. By the reverse triangle inequality, $\norm{r(\theta_j^+)e_r(\theta_j^+) - r(\theta_j^-)e_r(\theta_j^-)}_2 \ge |r(\theta_j^+) - r(\theta_j^-)| \ge \frac{3}{4} a_n$. Since $\Phi_{\mathrm{B1}}^{-1}$ is Lipschitz with some constant $L_{\mathrm{inv}} > 0$ on the compact curve $\gamma$, summing over the $\omega_n$ disjoint subintervals yields
+To verify infinite $p$-variation for any $p > 0$, fix a level $n \ge 1$ and select $\omega_n$ interior-disjoint half-periods $[\theta_j^-, \theta_j^+] \subset [0, 2\pi]$ of length $\pi/\omega_n$ on which $\cos(\omega_n \theta + n)$ swings between $-1$ and $+1$. By Example~\ref{ex:boss1} (shifted by $+30$), for all $n \ge 1$ we have $|r_{n-1}(\theta_j^+) - r_{n-1}(\theta_j^-)| \le \frac{\pi M_{n-1}}{\omega_n} \le \frac{1}{4} a_n$, while the tail obeys $\sum_{m>n} a_m = \frac{1}{2} a_n$. Hence $|r(\theta_j^+) - r(\theta_j^-)| \ge 2a_n - \frac{1}{4} a_n - 2(\frac{1}{2} a_n) = \frac{3}{4} a_n$. By the reverse triangle inequality, $\norm{r(\theta_j^+)e_r(\theta_j^+) - r(\theta_j^-)e_r(\theta_j^-)}_2 \ge |r(\theta_j^+) - r(\theta_j^-)| \ge \frac{3}{4} a_n$. Since $\Phi_{\mathrm{B1}}^{-1}$ is Lipschitz with some constant $L_{\mathrm{inv}} > 0$ on the compact curve $\gamma$, summing over the $\omega_n$ subintervals yields
 \[
 V_p(\gamma) \ge \omega_n \Big(\frac{3}{4 L_{\mathrm{inv}}} a_n\Big)^p = \Big(\frac{3}{4 L_{\mathrm{inv}}}\Big)^p \frac{2^{(n+30)^2}}{3^{p(n+30)}} \xrightarrow{n \to \infty} +\infty.
 \]
+The same oscillation estimate on any nonempty open subinterval $I \subset \R$ shows that $r$ has infinite total variation on every subinterval. To verify that $\gamma$ is \emph{nowhere locally monotone} (outside \cite{Stromquist1989}), fix an open interval $I \subset \R$ and a nonzero direction $w = (w_1, w_2) \in \R^2$, and set
+\[
+g_w(\rho, \theta) := \langle \Phi_{\mathrm{B1}}(\rho e_r(\theta)), w \rangle.
+\]
+As a polynomial in $\rho$, $g_w(\rho, \theta)$ has leading term $256 w_2 \sin^{16}\theta\, \rho^{16}$ if $w_2 \neq 0$, or $4 w_1 \sin^4\theta\, \rho^4$ if $w_2 = 0$. Passing to a subinterval $I' \subset I$ on which $\sin\theta \neq 0$, let $k \in \{1, \dots, 16\}$ be the smallest integer such that $\theta \mapsto \partial_\rho^k g_w(r(\theta), \theta)$ does not vanish identically on $I'$. If $k \ge 2$, then $\partial_\rho^{k-1} g_w(r(\theta), \theta) \equiv 0$ on $I'$ whereas $\partial_\rho^k g_w(r(\theta_1), \theta_1) \neq 0$ at some $\theta_1 \in I'$, so by the implicit function theorem $r$ would be $C^\infty$ near $\theta_1$, contradicting infinite variation of $r$ on every subinterval. Thus $k = 1$, so $\alpha := \partial_\rho g_w(r(\theta_1), \theta_1) \neq 0$ at some $\theta_1 \in I'$. Near $\theta_1$, consecutive half-period swings of $r$ by $\pm \frac{3}{4} a_n$ on length $\pi/\omega_n \ll a_n$ change $g_w(r(\theta), \theta)$ by $\pm \frac{3}{4}\alpha a_n + o(a_n)$ with alternating signs, contradicting monotonicity of $\theta \mapsto \langle \gamma(\theta), w \rangle$ on $I$.
 
 \emph{Unconditional existence of an inscribed square at $N_0 = 0$.}
 At $N_0 = 0$ we have $r_0(\theta) \equiv 1$. For $\theta_0 = (0, \frac{\pi}{2}, \pi, \frac{3\pi}{2})$, all four unit-circle points $(1,0), (0,1), (-1,0), (0,-1)$ are exact fixed points of $\Phi_{\mathrm{B1}}$, forming an exact square $Q^{(0)}$ of $\ell^\infty$-side length $s_0 = 1$. Evaluating $d(\Phi_{\mathrm{B1}})_p$ along the radial directions $e_r(\theta_{0,k})$ gives
 \[
 u_1^{(0)} = (1, 2), \qquad u_2^{(0)} = (8, 1), \qquad u_3^{(0)} = (-1, 2), \qquad u_4^{(0)} = (8, -1),
 \]
-so $\det L_0 = -64 \neq 0$ and $\max_k \norm{u_k^{(0)}}_\infty = 8$. By Cramer's rule, $\norm{L_0^{-1}}_\op \le \frac{192 \cdot 8^3}{64} = 1536 =: C_0$. On the closed disk $D(5/4)$ (which contains $D(r_{\max})$ since $r_{\max} = 1 + \frac{1}{2 \cdot 3^{30}} < \frac{5}{4}$), direct polynomial estimates give $K_1 = 10^5$, $K_2 = 2 \cdot 10^6$, and $K_{\mathrm{Lip}} = 3 \cdot 10^6$. With $m := N + 30 \ge 30$, induction gives $72 m \le (4/3)^m$ and $2^{50} \cdot 3^{m+1} \le 2^{(m+1)^2}$, which verify every stepwise and tail hypothesis of Theorem~\ref{thm:boss1} at $N_0 = 0$ (all checked mechanically in Lean~4 in \texttt{corollary\_boss1\_super\_weierstrass}). Theorem~\ref{thm:boss1} therefore produces an inscribed square on $\gamma$ of $\ell^\infty$-side length at least $s_0/2 = \frac{1}{2}$.
+so $\det L_0 = -64 \neq 0$ and $\max_k \norm{u_k^{(0)}}_\infty = 8$. By Cramer's rule, $\norm{L_0^{-1}}_\op \le \frac{192 \cdot 8^3}{64} = 1536 =: C_0$. On the closed disk $D(5/4)$ (which contains $D(r_{\max})$ since $r_{\max} = 1 + \frac{1}{2 \cdot 3^{30}} < \frac{5}{4}$), direct polynomial estimates give $K_1 = 10^5$, $K_2 = 2 \cdot 10^6$, and $K_{\mathrm{Lip}} = 3 \cdot 10^6$. With $m := N + 30 \ge 30$, induction gives $72 m \le (4/3)^m$ and $2^{50} \cdot 3^{m+1} \le 2^{(m+1)^2}$, which verify every stepwise and tail hypothesis of Theorem~\ref{thm:boss1} at $N_0 = 0$ (all checked mechanically in Lean~4 in {\footnotesize\texttt{corollary\_\allowbreak boss1\_\allowbreak super\_\allowbreak weierstrass}}). Theorem~\ref{thm:boss1} therefore produces an inscribed square on $\gamma$ of $\ell^\infty$-side length at least $s_0/2 = \frac{1}{2}$.
 \end{proof}
 
-\begin{remark}[Constructive convergence, tangential degeneracy, and \cite{AsanoIke2024}]
-Two comparisons clarify the role of Corollary~\ref{cor:boss1}. First, although $\gamma$ lies in a small $C^0$-neighborhood of $\Phi_{\mathrm{B1}}(S^1)$---so global $C^0$-stability could yield non-constructive existence of \emph{some} inscribed square globally on $\gamma$---a direct check shows that $d(\Phi_{\mathrm{B1}})_{p}$ fixes all four unit-circle tangent vectors $e_\theta(\theta_{0,k})$ at the vertices of $Q^{(0)}$; by Proposition~\ref{prop:det}(2), the smooth-curve tangential square Jacobian of $\Phi_{\mathrm{B1}}(S^1)$ is therefore \emph{singular} at $Q^{(0)}$, so local tangential transversality near $Q^{(0)}$ fails, whereas the radial Jacobian has $\det L_0 = -64 \neq 0$. Second, because $\Phi_{\mathrm{B1}}$ is area-preserving ($\Phi_{\mathrm{B1}}^*\lambda = \lambda + dH$) and $r_N \to r$ uniformly, the Liouville primitives $\int_0^\theta \gamma_N^*\lambda = \frac{1}{2}\int_0^\theta r_N(t)^2\,dt + H(p_N(\theta)) - H(p_N(0))$ converge uniformly, so $\gamma$ still falls within Asano--Ike's general Legendrian-lift criterion \cite[Theorem~1.1]{AsanoIke2024} (though outside \cite{LiPan2026} and Matschke's annulus). On Boss~\#1, Theorem~\ref{thm:boss1} therefore delivers an elementary, constructive, locally unique Cauchy sequence $Q^{(N)} \to Q^{(\infty)}$ near $Q^{(0)}$ with rate $O(\omega_N^{-1})$ and certified side length $\ge \frac{1}{2}$, completely free of microlocal sheaf theory or topological degree. In Section~\ref{sec:boss2} we show that Boss~\#2 genuinely breaks even \cite[Theorem~1.1]{AsanoIke2024}.
+\begin{remark}[Constructive convergence, tangential degeneracy, and \cite{AsanoIke2024}]\label{rem:boss1}
+Two comparisons clarify the role of Corollary~\ref{cor:boss1}. First, although $\gamma$ lies in a small $C^0$-neighborhood of $\Phi_{\mathrm{B1}}(S^1)$---so global $C^0$-stability could yield non-constructive existence of \emph{some} inscribed square globally on $\gamma$---a direct check shows that $d(\Phi_{\mathrm{B1}})_{p}$ fixes all four unit-circle tangent vectors $e_\theta(\theta_{0,k})$ at the vertices of $Q^{(0)}$; by Proposition~\ref{prop:det}(2), the smooth-curve tangential square Jacobian of $\Phi_{\mathrm{B1}}(S^1)$ is therefore \emph{singular} at $Q^{(0)}$, so local tangential transversality near $Q^{(0)}$ fails, whereas the radial Jacobian has $\det L_0 = -64 \neq 0$. Second, because $\Phi_{\mathrm{B1}}$ is area-preserving ($\Phi_{\mathrm{B1}}^*\lambda = \lambda + dH$) and $r_N \to r$ uniformly, the Liouville primitives $\int_0^\theta \gamma_N^*\lambda = \frac{1}{2}\int_0^\theta r_N(t)^2\,dt + H(p_N(\theta)) - H(p_N(0))$ converge uniformly, so $\gamma$ still falls within Asano--Ike's general Legendrian-lift criterion \cite[Theorem~1.1]{AsanoIke2024} (though outside \cite{Stromquist1989,Matschke2014,Tao2017,LiPan2026}). On Boss~\#1, Theorem~\ref{thm:boss1} therefore delivers an elementary, constructive, locally unique Cauchy sequence $Q^{(N)} \to Q^{(\infty)}$ near $Q^{(0)}$ with rate $O(\omega_N^{-1})$ and certified side length $\ge \frac{1}{2}$, completely free of microlocal sheaf theory or topological degree. In Section~\ref{sec:boss2} we show that Boss~\#2 genuinely breaks even \cite[Theorem~1.1]{AsanoIke2024}.
 \end{remark}
 
-\section{Theorem 2: Warped Logarithmic Spirals in One Step}\label{sec:boss2}
+\section{Warped Logarithmic Spirals in One Step}\label{sec:boss2}
 
 We now show that the dual ``concentric-coil picket fence'' solves Boss~\#2 in a \emph{single} application of Lemma~\ref{lem:contraction}---requiring no induction and no assumptions on how the curve closes away from the origin.
 
 \begin{theorem}[Concentric-coil spiral theorem]\label{thm:boss2}
-Let $\Phi : \R^2 \to \R^2$ be a $C^3$ diffeomorphism with $\Phi(0) = 0$, and let $\gamma \subset \R^2$ be a Jordan curve containing the image $\Phi(\sigma)$ of a single spiral arm
+Let $\Phi : \R^2 \to \R^2$ be a $C^2$ diffeomorphism (in Case~A) or $C^3$ diffeomorphism (in Case~B) with $\Phi(0) = 0$, and let $\gamma \subset \R^2$ be a Jordan curve containing the image $\Phi(\sigma)$ of a single spiral arm
 \[
 \sigma(\theta) = g(\theta) e_r(\theta), \qquad \theta \in [\theta_0, +\infty),
 \]
@@ -311,13 +425,57 @@ Assume that either:
 \end{equation}
 and $\lim_{r\to 0^+} \frac{\Delta(r)}{r^3} = 0$.
 \end{itemize}
-Then $\gamma$ contains infinitely many pairwise distinct non-degenerate inscribed squares (all lying on $\Phi(\sigma)$).
+Then $\gamma$ contains infinitely many pairwise distinct non-degenerate inscribed squares (all lying on $\Phi(\sigma)$), with arbitrarily small positive side lengths.
 \end{theorem}
 
-\begin{proof}[Proof of Case B]
+\begin{proof}
+Fix a compact disk $D(R_{\mathrm{dom}})$ on which $\norm{d\Phi_p} \le K_1$ and $\norm{d\Phi_p - d\Phi_q} \le K_2 \norm{p - q}_\infty$. We first record the common coil-picking estimate: for any $0 < \tilde{r} < g(\theta_0 + 4\pi)$ and any target angle $\tilde{\theta} \in \R$, let $\theta_{\tilde{r}} \ge \theta_0 + 4\pi$ be the unique angle with $g(\theta_{\tilde{r}}) = \tilde{r}$, and choose $\theta^* \equiv \tilde{\theta} \pmod{2\pi}$ inside $(\theta_{\tilde{r}} - \pi, \theta_{\tilde{r}} + \pi]$. Then for every $|\delta| \le \frac{1}{2}$, we have $\theta^* + \delta \ge \theta_{\tilde{r}} - 2\pi \ge \theta_0 + 2\pi$ and $|\theta^* + \delta - \theta_{\tilde{r}}| \le 2\pi$; evaluating the supremum in $\Delta(\tilde{r})$ at $\theta_{\mathrm{ref}} := \theta_{\tilde{r}} - 2\pi$ (which is admissible since $g(\theta_{\mathrm{ref}} + 2\pi) = \tilde{r} \le g(\theta_{\mathrm{ref}} - 2\pi)$) and applying the mean value theorem gives both
+\begin{equation}\label{eq:coil-est}
+|g(\theta^* + \delta) - \tilde{r}| \le \Delta(\tilde{r}) \qquad \text{and} \qquad |g'(\theta^* + \delta)| \le \Delta(\tilde{r}) \qquad \forall \delta \in [-\tfrac{1}{2}, \tfrac{1}{2}].
+\end{equation}
+
+\medskip
+\noindent\emph{Proof of Case A.}
+Set $A := d\Phi_0$. Since $A$ is invertible and not a similarity, the symmetric matrix $A^T A$ has distinct positive eigenvalues $a^2 > b^2 > 0$. Diagonalizing $A^T A$ by a domain rotation $\phi \in \R$ yields orthogonal vectors $v_1 := A e_r(\phi)$ and $v_2 := A e_\theta(\phi)$ with $\norm{v_1}_2 = a > b = \norm{v_2}_2 > 0$, so $w_1 := v_1/a$ and $w_2 := v_2/b$ form an orthonormal frame ($w_2 = \pm w_1^\perp$). Let $\theta_E \in (0, \frac{\pi}{2})$ satisfy $\cos\theta_E = b/S$ and $\sin\theta_E = a/S$ with $S := \sqrt{a^2 + b^2}$, and set
+\[
+\theta_k := \phi + t_k, \quad (t_1, t_2, t_3, t_4) := \begin{cases}
+(-\theta_E, \theta_E, \pi{-}\theta_E, \pi{+}\theta_E) & \text{if } w_2 = w_1^\perp, \\
+(\theta_E, -\theta_E, \pi{+}\theta_E, \pi{-}\theta_E) & \text{if } w_2 = -w_1^\perp.
+\end{cases}
+\]
+In the $(w_1, w_1^\perp)$-frame, the points $q_k := A e_r(\theta_k)$ are precisely $(d,-d)$, $(d,d)$, $(-d,d)$, $(-d,-d)$ with $d := ab/S > 0$, forming a non-degenerate positively oriented square $Q_E$ with $F(Q_E) = 0$ and $s_0 := \norm{q_2 - q_1}_\infty > 0$. Because $F$ and $\det L$ are invariant under planar rotations, evaluating \eqref{eq:det-trig} on the four ellipse tangents $u_k := A e_\theta(\theta_k)$ gives in both orientation cases
+\[
+\det L(u_1, u_2, u_3, u_4) = \frac{4 a^2 b^2 (a^2 - b^2)}{a^2 + b^2} > 0,
+\]
+so $L_E := L(u_1, \dots, u_4)$ is invertible with $\norm{L_E^{-1}}_\op \le C_E < \infty$ (verified in Lean~4 by {\footnotesize\texttt{exists\_\allowbreak nondeg\_\allowbreak ellipse\_\allowbreak square\_\allowbreak of\_\allowbreak not\_\allowbreak similarity}}).
+
+Now fix the $r$-independent half-width $h := \min\{\frac{1}{2},\, (16 C_E (K_1 + 1))^{-1}\}$, so $4 C_E K_1 h \le \frac{1}{4}$. For any sufficiently small $r > 0$ (with $2r \le R_{\mathrm{dom}}$, $r < g(\theta_0 + 4\pi)$, and $\Delta(r) \le r$), choose coil angles $\theta_k^* \equiv \theta_k \pmod{2\pi}$ satisfying \eqref{eq:coil-est} at radius $\tilde{r} = r$, and define the \emph{rescaled} coil arcs
+\[
+C_k(s) := \frac{1}{r}\, \Phi\big(\tau_k(s)\big), \qquad \tau_k(s) := g(\theta_k^* + s)\, e_r(\theta_k + s), \qquad s \in [-h, h].
+\]
+Set $E_k(s) := C_k(s) - q_k - s u_k$. Since $\Phi(0) = 0$ and $\norm{d\Phi_p - A} \le K_2 \norm{p}_\infty$, the mean value theorem on $D(2r)$ gives $\norm{\Phi(p) - A p}_\infty \le 4 K_2 r^2$ for all $p \in D(2r)$. At $s = 0$, $\norm{\tau_k(0) - r e_r(\theta_k)}_\infty \le \Delta(r)$, whence
+\begin{align*}
+\norm{E_k(0)}_\infty
+&\le \frac{1}{r}\big(\norm{\Phi(\tau_k(0)) - A \tau_k(0)}_\infty + \norm{A(\tau_k(0) - r e_r(\theta_k))}_\infty\big) \\
+&\le 4 K_2 r + K_1 \frac{\Delta(r)}{r} =: \eta(r).
+\end{align*}
+For $s \in [-h, h]$, writing $v_k(s) := r^{-1}\tau_k'(s) = \frac{g'(\theta_k^*+s)}{r} e_r(\theta_k+s) + \frac{g(\theta_k^*+s)}{r} e_\theta(\theta_k+s)$, estimate \eqref{eq:coil-est} gives $\norm{v_k(s) - e_\theta(\theta_k)}_\infty \le \frac{2\Delta(r)}{r} + h$ and $\norm{v_k(s)}_\infty \le 4$. Therefore
+\begin{align*}
+\norm{E_k'(s)}_\infty
+&= \norm{(d\Phi_{\tau_k(s)} - A) v_k(s) + A(v_k(s) - e_\theta(\theta_k))}_\infty \\
+&\le 8 K_2 r + K_1\Big(\frac{2\Delta(r)}{r} + h\Big) =: \lambda(r).
+\end{align*}
+Since $\Delta(r)/r \to 0$ as $r \to 0^+$, for all sufficiently small $r > 0$ we have $4 C_E \lambda(r) \le \frac{1}{4} + 4 C_E K_1 h \le \frac{1}{2}$ and $\rho(r) := 8 C_E \eta(r) \le h$, with $(8 C_E K_1 + 2)\eta(r) \le s_0/4$. Applying Lemma~\ref{lem:contraction} gives a unique $s^* \in [-\rho(r), \rho(r)]^4$ satisfying
+\[
+F\big(C_1(s_1^*),\, C_2(s_2^*),\, C_3(s_3^*),\, C_4(s_4^*)\big) = 0.
+\]
+By linearity of $F$, the rescaled quadruple $Q(r) := (r C_1(s_1^*), \dots, r C_4(s_4^*))$ is an inscribed square on $\Phi(\sigma)$ with $\ell^\infty$-side length in $[\frac{1}{2} r s_0,\, \frac{3}{2} r s_0]$. Letting $r \to 0^+$ yields infinitely many pairwise distinct squares (verified in Lean~4 by {\footnotesize\texttt{theorem\_\allowbreak boss2\_\allowbreak spiral\_\allowbreak caseA}} and {\footnotesize\texttt{theorem\_\allowbreak boss2\_\allowbreak infinite\_\allowbreak squares\_\allowbreak caseA}}).
+
+\medskip
+\noindent\emph{Proof of Case B.}
 Let $0 < r_{\min}^0 \le \norm{q_k}_2 \le r_{\max}^0$. For sufficiently small $r > 0$, set $P_k(r) := r q_k$ and $w_k(r) := \Phi^{-1}(r q_k) = \tilde{r}_k e_r(\tilde{\theta}_k)$. Since $d\Phi_0 = I$, we have $\frac{1}{2} r_{\min}^0 r \le \tilde{r}_k \le 2 r_{\max}^0 r$. Set $\Delta_*(r) := \max_k \Delta(\tilde{r}_k) = o(r^3)$.
 
-For each $k$, let $\theta_{r_k} \ge \theta_0 + 4\pi$ be the unique angle with $g(\theta_{r_k}) = \tilde{r}_k$, and choose $\theta_k^* \equiv \tilde{\theta}_k \pmod{2\pi}$ inside $(\theta_{r_k} - \pi, \theta_{r_k} + \pi]$. Then for every $|\delta| \le \frac{1}{2}$, we have $\theta_k^* + \delta \ge \theta_{r_k} - 2\pi \ge \theta_0 + 2\pi$ and $|\theta_k^* + \delta - \theta_{r_k}| \le 2\pi$, so evaluating the supremum in $\Delta(\tilde{r}_k)$ at $\theta = \theta_{r_k} - 2\pi$ gives both $|g(\theta_k^* + \delta) - \tilde{r}_k| \le \Delta_*(r)$ and $|g'(\theta_k^* + \delta)| \le \Delta_*(r)$. Define the coil arc
+For each $k$, choose $\theta_k^* \equiv \tilde{\theta}_k \pmod{2\pi}$ satisfying \eqref{eq:coil-est} at radius $\tilde{r}_k$, and define the coil arc
 \[
 C_k(s) := \Phi\big(\tau_k(s)\big), \qquad \tau_k(s) := g\Big(\theta_k^* + \frac{s}{\tilde{r}_k}\Big)\, e_r\Big(\tilde{\theta}_k + \frac{s}{\tilde{r}_k}\Big),
 \]
@@ -343,24 +501,127 @@ For all sufficiently small $r > 0$, $h \le \frac{1}{4} r_{\min}^0 r$, and we ver
 \item $4 C_L(r) \lambda(r) \le \frac{4 C_1 K' \Delta_*(r)}{r^2} + \frac{4 C_1 K' h}{r^2} = o(r) + \frac{1}{4} \le \frac{1}{2}$.
 \end{enumerate}
 By Lemma~\ref{lem:contraction}, there exists $s^* \in [-\rho(r), \rho(r)]^4$ yielding an inscribed square $Q(r)$ on $\Phi(\sigma)$ with side length $r \norm{q_2 - q_1}_\infty(1 + o(1)) > 0$. Letting $r \to 0^+$ produces squares of arbitrarily small positive side length, hence infinitely many pairwise distinct squares.
-
-The proof of Case~A is analogous and simpler: take the unique inscribed square $Q_E$ on the non-circular ellipse $d\Phi_0(S^1)$, for which $C_E := \norm{L(Q_E)^{-1}}_\op < \infty$ by Proposition~\ref{prop:det}, rescale coil $m$ by $r_m^{-1}$, and apply Lemma~\ref{lem:contraction} with $C_L = C_E$, $\eta_m = O(\Delta(r_m)/r_m + r_m) \to 0$, and $h = (16 C_E K')^{-1}$.
 \end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % Left panel: exact warped double logarithmic spiral
+  \begin{scope}[scale=2.55]
+    \draw[->, gray!60, thin] (-0.7,0) -- (1.05,0) node[right, black, font=\scriptsize] {$u$};
+    \draw[->, gray!60, thin] (0,-0.62) -- (0,0.82) node[above, black, font=\scriptsize] {$v$};
+    % Primary arm Phi_B2(sigma_1)
+    \draw[blue!75!black, thick, smooth] plot coordinates {
+      (0.910,0.124) (0.875,0.218) (0.836,0.304) (0.792,0.380) (0.743,0.448) (0.688,0.506) (0.630,0.555)
+      (0.566,0.595) (0.498,0.627) (0.426,0.650) (0.351,0.665) (0.273,0.671) (0.194,0.671) (0.113,0.663)
+      (0.033,0.649) (-0.046,0.628) (-0.123,0.602) (-0.196,0.570) (-0.265,0.533) (-0.329,0.490) (-0.386,0.444)
+      (-0.435,0.393) (-0.477,0.338) (-0.510,0.279) (-0.533,0.218) (-0.548,0.154) (-0.553,0.089) (-0.548,0.024)
+      (-0.535,-0.042) (-0.513,-0.106) (-0.484,-0.169) (-0.447,-0.228) (-0.404,-0.283) (-0.356,-0.333) (-0.303,-0.377)
+      (-0.247,-0.414) (-0.189,-0.445) (-0.129,-0.468) (-0.069,-0.483) (-0.010,-0.490) (0.048,-0.489) (0.104,-0.481)
+      (0.157,-0.465) (0.206,-0.443) (0.252,-0.414) (0.293,-0.380) (0.330,-0.341) (0.362,-0.297) (0.390,-0.250)
+      (0.412,-0.200) (0.429,-0.148) (0.441,-0.094) (0.448,-0.041) (0.449,0.013) (0.446,0.065) (0.438,0.115)
+      (0.424,0.164) (0.406,0.209) (0.383,0.251) (0.356,0.288) (0.325,0.322) (0.290,0.351) (0.251,0.375)
+      (0.209,0.394) (0.164,0.408) (0.117,0.417) (0.068,0.420) (0.019,0.418) (-0.031,0.412) (-0.081,0.400)
+      (-0.129,0.384) (-0.175,0.364) (-0.219,0.339) (-0.259,0.310) (-0.295,0.277) (-0.326,0.241) (-0.352,0.202)
+      (-0.373,0.160) (-0.387,0.116) (-0.395,0.070) (-0.397,0.024) (-0.392,-0.023) (-0.381,-0.070) (-0.365,-0.116)
+      (-0.342,-0.160) (-0.315,-0.202) (-0.283,-0.240) (-0.247,-0.275) (-0.207,-0.306) (-0.165,-0.331) (-0.122,-0.352)
+      (-0.077,-0.367) (-0.031,-0.376) (0.014,-0.379) (0.058,-0.376) (0.101,-0.368) (0.142,-0.354) (0.180,-0.335)
+      (0.215,-0.312) (0.248,-0.283) (0.276,-0.251) (0.301,-0.216) (0.322,-0.177) (0.339,-0.137) (0.352,-0.095)
+      (0.360,-0.052) (0.364,-0.009) (0.364,0.034) (0.359,0.076) (0.350,0.117) (0.337,0.155) (0.320,0.191)
+      (0.299,0.225) (0.275,0.254) (0.247,0.281) (0.216,0.303) (0.181,0.322) (0.145,0.336) (0.106,0.346)
+      (0.066,0.351) (0.025,0.352) (-0.017,0.349) (-0.059,0.341) (-0.099,0.329) (-0.139,0.314) (-0.177,0.294)
+      (-0.211,0.271) (-0.243,0.244) (-0.271,0.214) (-0.295,0.181) (-0.314,0.146) (-0.329,0.109) (-0.338,0.071)
+      (-0.341,0.031) (-0.340,-0.009) (-0.333,-0.050) (-0.321,-0.089) (-0.304,-0.128) (-0.282,-0.165) (-0.256,-0.199)
+      (-0.227,-0.230) (-0.194,-0.258) (-0.159,-0.282) (-0.122,-0.302) (-0.083,-0.317) (-0.044,-0.327) (-0.004,-0.332)
+      (0.035,-0.332) (0.073,-0.327) (0.110,-0.317) (0.145,-0.302) (0.178,-0.283) (0.208,-0.260) (0.234,-0.233)
+      (0.258,-0.203) (0.279,-0.170) (0.295,-0.135) (0.308,-0.099) (0.318,-0.061) (0.323,-0.023) (0.324,0.016)
+    };
+    % Secondary arm Phi_B2(sigma_2)
+    \draw[teal!80!black, semithick, densely dashed, smooth] plot coordinates {
+      (0.551,0.046) (0.542,0.108) (0.528,0.168) (0.508,0.224) (0.483,0.275) (0.453,0.322) (0.418,0.364)
+      (0.378,0.400) (0.334,0.430) (0.287,0.454) (0.235,0.472) (0.181,0.485) (0.125,0.491) (0.067,0.491)
+      (0.009,0.486) (-0.049,0.475) (-0.107,0.458) (-0.162,0.437) (-0.215,0.411) (-0.264,0.380) (-0.309,0.345)
+      (-0.348,0.306) (-0.382,0.263) (-0.409,0.217) (-0.430,0.169) (-0.443,0.118) (-0.449,0.066) (-0.448,0.012)
+      (-0.439,-0.041) (-0.423,-0.093) (-0.401,-0.144) (-0.373,-0.193) (-0.340,-0.239) (-0.301,-0.281) (-0.259,-0.318)
+      (-0.213,-0.350) (-0.165,-0.377) (-0.115,-0.397) (-0.065,-0.411) (-0.015,-0.418) (0.035,-0.419) (0.083,-0.414)
+      (0.130,-0.402) (0.173,-0.384) (0.214,-0.360) (0.251,-0.332) (0.285,-0.299) (0.314,-0.261) (0.339,-0.221)
+      (0.360,-0.178) (0.376,-0.133) (0.388,-0.086) (0.395,-0.039) (0.397,0.008) (0.395,0.054) (0.388,0.100)
+      (0.377,0.143) (0.361,0.183) (0.341,0.221) (0.317,0.256) (0.289,0.286) (0.257,0.313) (0.223,0.336)
+      (0.185,0.353) (0.145,0.367) (0.102,0.375) (0.058,0.379) (0.014,0.378) (-0.031,0.373) (-0.076,0.363)
+      (-0.120,0.349) (-0.161,0.330) (-0.201,0.308) (-0.237,0.281) (-0.270,0.252) (-0.299,0.219) (-0.323,0.183)
+      (-0.341,0.145) (-0.355,0.104) (-0.362,0.063) (-0.364,0.020) (-0.360,-0.023) (-0.351,-0.066) (-0.336,-0.108)
+      (-0.316,-0.149) (-0.291,-0.187) (-0.262,-0.223) (-0.229,-0.255) (-0.193,-0.283) (-0.155,-0.307) (-0.114,-0.326)
+      (-0.073,-0.340) (-0.031,-0.349) (0.011,-0.352) (0.052,-0.350) (0.092,-0.343) (0.130,-0.330) (0.166,-0.313)
+      (0.199,-0.291) (0.230,-0.265) (0.257,-0.235) (0.281,-0.202) (0.301,-0.167) (0.317,-0.129) (0.329,-0.090)
+      (0.337,-0.050) (0.341,-0.009) (0.341,0.031) (0.337,0.070) (0.329,0.108) (0.317,0.145) (0.301,0.179)
+      (0.281,0.210) (0.258,0.239) (0.231,0.264) (0.202,0.285) (0.170,0.303) (0.135,0.316) (0.099,0.326)
+      (0.061,0.331) (0.022,0.332) (-0.017,0.329) (-0.057,0.322) (-0.095,0.311) (-0.132,0.296) (-0.168,0.278)
+      (-0.201,0.256) (-0.231,0.231) (-0.257,0.202) (-0.280,0.171) (-0.298,0.138) (-0.312,0.103) (-0.320,0.066)
+      (-0.324,0.028) (-0.323,-0.010) (-0.316,-0.048) (-0.305,-0.086) (-0.289,-0.122) (-0.269,-0.157) (-0.244,-0.190)
+      (-0.216,-0.220) (-0.185,-0.246) (-0.152,-0.269) (-0.117,-0.288) (-0.080,-0.302) (-0.043,-0.312) (-0.005,-0.316)
+      (0.033,-0.317) (0.069,-0.312) (0.104,-0.302) (0.138,-0.289) (0.169,-0.271) (0.198,-0.249) (0.224,-0.223)
+      (0.247,-0.194) (0.266,-0.163) (0.283,-0.130) (0.295,-0.095) (0.304,-0.059) (0.309,-0.022) (0.311,0.014)
+    };
+    % Closing parabolic arc Phi_B2([sigma2(0), sigma1(0)])
+    \draw[orange!85!black, very thick, smooth] plot coordinates {
+      (0.551,0.046) (0.581,0.051) (0.611,0.056) (0.641,0.062) (0.671,0.067) (0.701,0.074) (0.731,0.080)
+      (0.761,0.087) (0.790,0.094) (0.820,0.101) (0.850,0.108) (0.880,0.116) (0.910,0.124)
+    };
+    \fill[black] (0,0) circle (0.6pt) node[below left, font=\tiny] {$0$};
+    \node[font=\scriptsize] at (0.18,-0.78) {(a) Closed double spiral $\gamma_{\mathrm{B2}}$};
+  \end{scope}
+
+  % Right panel: schematic zoom near 0 showing r Q_0 and transverse coil arcs C_k(s)
+  \begin{scope}[shift={(5.4,-0.95)}, scale=1.25]
+    \draw[->, gray!60, thin] (-0.35,0) -- (2.6,0) node[right, black, font=\scriptsize] {$u$};
+    \draw[->, gray!60, thin] (0,-0.35) -- (0,2.45) node[above, black, font=\scriptsize] {$v$};
+    % Warped concentric coil curves passing near r Q_0 = {(2,1),(1,2),(0,1),(1,0)}
+    \foreach \rad in {0.92, 1.00, 1.08, 2.15, 2.236, 2.32}{
+      \draw[blue!35, thin, domain=-15:105, samples=40]
+        plot ({\rad*cos(\x) + 0.05*(\rad*sin(\x))^2}, {\rad*sin(\x) + 0.04*(\rad*cos(\x))^2});
+    }
+    % Reference square r Q_0
+    \draw[red!75!black, thick, dashed] (2,1) -- (1,2) -- (0,1) -- (1,0) -- cycle;
+    % Highlighted local coil arcs C_k(s) and tangent vectors u_k(r)
+    \foreach \px/\py/\tx/\ty/\lbl/\pos in {
+      2/1/-0.22/0.46/{r q_1}/right,
+      1/2/-0.44/0.24/{r q_2}/above right,
+      0/1/-0.46/0.02/{r q_3}/below left,
+      1/0/0.04/0.46/{r q_4}/below right}{
+      \draw[blue!80!black, very thick] ({\px - 0.6*\tx},{\py - 0.6*\ty}) -- ({\px + 0.6*\tx},{\py + 0.6*\ty});
+      \draw[-{Stealth[length=4pt]}, green!50!black, semithick] (\px,\py) -- ({\px + 0.95*\tx},{\py + 0.95*\ty});
+      \fill[red!75!black] (\px,\py) circle (1.3pt) node[\pos, inner sep=3pt, font=\tiny, black] {$\lbl$};
+    }
+    \node[font=\scriptsize] at (1.15,-0.62) {(b) Reference square $r Q_0$ and coil arcs $C_k(s)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Geometry of Boss~\#2: (a) the explicit zero-area closed double logarithmic spiral $\gamma_{\mathrm{B2}}$ showing primary arm $\Phi_{\mathrm{B2}}(\sigma_1)$ (solid blue), disjoint arm $\Phi_{\mathrm{B2}}(\sigma_2)$ (dashed teal), and closing arc $\Phi_{\mathrm{B2}}([\sigma_2(0), \sigma_1(0)])$ (orange) for $0 \le \theta \le 6\pi$; (b) single-step concentric-coil contraction around $r Q_0$ with $\det L(r) = -\frac{7}{10}r + O(r^2)$ and coil gap $\Delta(r) = O(r^4) = o(r^3)$.}
+\label{fig:boss2}
+\end{figure}
 
 \begin{corollary}[Logarithmic Double Spiral Boss \#2]\label{cor:boss2}
 For $g(\theta) = \frac{1}{\ln(\theta+3)}$ ($\theta \ge 0$) and $\Phi(x,y) = (u, v)$ with $u = x + \frac{1}{5}y^2$, $v = y + \frac{3}{20}u^2$:
 \begin{enumerate}
-\item $\Phi$ is a global area-preserving $C^\infty$ diffeomorphism of $\R^2$, and the spiral arm $\Phi(\sigma)$ has two-dimensional Lebesgue measure $0$, infinite $p$-variation for every $p > 0$ (outside \cite{LiPan2026}), and a divergent Liouville $1$-form integral $\int_0^T (\Phi \circ \sigma)^*\lambda \to +\infty$ as $T \to \infty$ (hence admits no continuous Legendrian lift at the origin, lying strictly outside Asano--Ike's general criterion \cite[Theorem~1.1]{AsanoIke2024});
+\item $\Phi$ is a global area-preserving $C^\infty$ diffeomorphism of $\R^2$, and the spiral arm $\Phi(\sigma)$ embeds into an explicit zero-area Jordan curve---the warped double logarithmic spiral
+\begin{gather*}
+\gamma_{\mathrm{B2}} := \Phi\Big(\sigma([0,\infty)) \cup [\sigma_2(0), \sigma(0)] \cup \sigma_2([0,\infty)) \cup \{0\}\Big), \\
+\sigma_2(\theta) := \frac{e_r(\theta)}{\ln(\theta + 3 + \pi)}.
+\end{gather*}
+Every Jordan curve $\gamma$ containing $\Phi(\sigma)$ fails local monotonicity at $0$ (outside \cite{Stromquist1989}), has infinite $p$-variation for every $p > 0$ (outside \cite{LiPan2026}), and has a divergent Liouville $1$-form integral $\int_0^T (\Phi \circ \sigma)^*\lambda \to +\infty$ as $T \to \infty$---which rules out \emph{every} $C^0$-approximating sequence of smooth Jordan curves with uniformly convergent Liouville primitives, placing $\gamma$ strictly outside Asano--Ike's general criterion \cite[Theorem~1.1]{AsanoIke2024};
 \item the square $Q_0 = \{(2,1), (1,2), (0,1), (1,0)\}$ satisfies
 \[
 \lim_{r \to 0^+} \frac{\det L(r)}{r} = -\frac{7}{10},
 \]
-and $\Delta(r) \le 96\pi r^4 = o(r^3)$ for $r \in (0, \frac{1}{4})$. Hence every Jordan curve containing $\Phi(\sigma)$ (in particular, the asymmetrically closed double logarithmic spiral) unconditionally contains infinitely many pairwise distinct non-degenerate inscribed squares (with infinitely many distinct side lengths).
+and $\Delta(r) \le 96\pi r^4 = o(r^3)$ for $r \in (0, \frac{1}{4})$. Hence every Jordan curve containing $\Phi(\sigma)$ (in particular, $\gamma_{\mathrm{B2}}$) unconditionally contains infinitely many pairwise distinct non-degenerate inscribed squares with infinitely many distinct Euclidean (and $\ell^\infty$) side lengths.
 \end{enumerate}
 \end{corollary}
 
 \begin{proof}
-The map $\Phi$ is the composition of two global quadratic shears $(x,y) \mapsto (x + \frac{1}{5}y^2, y)$ and $(u,y) \mapsto (u, y + \frac{3}{20}u^2)$ with explicit global $C^\infty$ inverse $y = v - \frac{3}{20}u^2$, $x = u - \frac{1}{5}y^2$ and $\det J_\Phi \equiv 1$, so $\Phi(\sigma)$ has no self-intersections. The spiral arm $\sigma([0,\infty)) = \bigcup_{m=0}^\infty \sigma([m, m+1])$ is a countable union of $C^1$ (rectifiable) arcs, each of planar Lebesgue measure $0$; adding the limit point $\{0\}$ and applying the $C^\infty$ diffeomorphism $\Phi$ preserves measure $0$.
+\emph{Global diffeomorphism, explicit Jordan closure, and zero area.}
+The map $\Phi$ is the composition of two global quadratic shears $(x,y) \mapsto (x + \frac{1}{5}y^2, y)$ and $(u,y) \mapsto (u, y + \frac{3}{20}u^2)$ with explicit global $C^\infty$ inverse $y = v - \frac{3}{20}u^2$, $x = u - \frac{1}{5}y^2$ and $\det J_\Phi \equiv 1$. The two spiral arms $\sigma([0,\infty))$ and $\sigma_2([0,\infty))$ are strictly disjoint: if $\sigma(\theta_1) = \sigma_2(\theta_2)$ with $\theta_1, \theta_2 \ge 0$, equating Euclidean norms yields $\theta_1 = \theta_2 + \pi$, whereas equating unit vectors yields $e_r(\theta_2 + \pi) = e_r(\theta_2)$, impossible since $-e_r(\theta_2) \neq e_r(\theta_2)$. On the positive $x$-axis, $\sigma(0) = (\frac{1}{\ln 3}, 0)$ and $\sigma_2(0) = (\frac{1}{\ln(3+\pi)}, 0)$, while every other intersection of $\sigma$ or $\sigma_2$ with the positive $x$-axis lies at $x \le \frac{1}{\ln(3+2\pi)} < \frac{1}{\ln(3+\pi)}$. Hence the straight segment $[\sigma_2(0), \sigma(0)]$ meets the two arms only at its endpoints, so $\sigma([0,\infty)) \cup [\sigma_2(0), \sigma(0)] \cup \sigma_2([0,\infty)) \cup \{0\}$ is a simple closed Jordan curve, and its image $\gamma_{\mathrm{B2}}$ under the global homeomorphism $\Phi$ is a Jordan curve containing $\Phi(\sigma)$ (formally verified in Lean~4 by \texttt{boss2DoubleSpiral\_\allowbreak jordan}). Since each arm is a countable union of $C^1$ arcs and the segment and $\{0\}$ have planar Lebesgue measure $0$, applying the $C^\infty$ diffeomorphism $\Phi$ yields $\mathrm{Area}(\gamma_{\mathrm{B2}}) = 0$ (\texttt{boss2DoubleSpiral\_\allowbreak measure\_\allowbreak zero}).
+
+\emph{Failure of local monotonicity at $0$ and infinite $p$-variation.}
+For any nonzero direction $w = \norm{w}_2 e_r(\alpha) \in \R^2$ and any $\delta > 0$, we have $\norm{\Phi(p) - p}_2 \le \norm{p}_2^2$ on $D(1)$, so for all sufficiently large $m \in \N$ the tail $\theta \ge \theta_1 := \alpha + 2\pi m + \pi$ stays inside the open ball $B_\delta(0)$ while $\langle \Phi(\sigma(\theta)), w \rangle = g(\theta)\norm{w}_2 \cos(\theta - \alpha) + O(g(\theta)^2)$ is strictly negative at $\theta_1$ and $\theta_3 := \alpha + 2\pi(m+1) + \pi$ and strictly positive at $\theta_2 := \alpha + 2\pi(m+1)$. Thus no neighborhood of $0$ on $\gamma$ is monotone in any direction (\texttt{boss2Spiral\_\allowbreak not\_\allowbreak locally\_\allowbreak monotone\_\allowbreak at\_\allowbreak zero}), placing $\gamma$ outside \cite{Stromquist1989}.
 
 To see that $V_p(\Phi(\sigma)) = +\infty$ for every $p > 0$, consider the partition $\theta_k := \pi k$ ($k = 0, 1, 2, \dots$) along $\sigma$. Consecutive points $\sigma(\pi k)$ and $\sigma(\pi(k+1))$ lie on opposite rays from the origin, so
 \[
@@ -372,35 +633,49 @@ V_p(\Phi(\sigma)) \ge L_{\mathrm{inv}}^{-p} \sum_{k=0}^{\infty} \Big(\frac{2}{\l
 \]
 because $(\ln(\pi(k+1) + 3))^p = o(k + 1)$ as $k \to \infty$ (by comparison with the harmonic series).
 
+\emph{Divergence of the Liouville $1$-form integral and exclusion of \cite[Theorem~1.1]{AsanoIke2024}.}
 For the Liouville $1$-form $\lambda := \frac{1}{2}(x\,dy - y\,dx)$, a direct differentiation gives the exact pullback identity $\Phi^*\lambda = \lambda + dH_{\mathrm{B2}}$ with $H_{\mathrm{B2}}(x,y) := \frac{1}{40}(x + \frac{1}{5}y^2)^3 - \frac{1}{30}y^3$. Since $\sigma^*\lambda = \frac{1}{2}g(\theta)^2\,d\theta$, $|H_{\mathrm{B2}}(\sigma(T))| \le 1$, and $(\ln(\theta+3))^2 \le 4(\theta+3)$ for all $\theta \ge 0$, we obtain
 \begin{align*}
 \int_0^T (\Phi\circ\sigma)^*\lambda
 &= \frac{1}{2}\int_0^T \frac{d\theta}{(\ln(\theta+3))^2} + H_{\mathrm{B2}}(\sigma(T)) - H_{\mathrm{B2}}(\sigma(0)) \\
-&\ge \frac{1}{8}\ln\frac{T+3}{3} - 2 \xrightarrow{T \to \infty} +\infty.
+&\ge \frac{1}{8}\ln\frac{T+3}{3} - 2 \xrightarrow{T \to \infty} +\infty
 \end{align*}
-Hence the Liouville primitive blows up at the origin and no continuous Legendrian lift exists in the sense of \cite[Theorem~1.1]{AsanoIke2024} (verified in Lean~4 by \texttt{boss2Spiral\_liouville\_diverges}).
+(verified in Lean~4 by \texttt{boss2Spiral\_\allowbreak liouville\_\allowbreak diverges}).
 
+To deduce rigorously that $\gamma : S^1 \to \R^2$ fails \cite[Theorem~1.1]{AsanoIke2024}, suppose for contradiction that there exist smooth \emph{Jordan} curves $c_n : S^1 \to \R^2$ converging uniformly ($C^0$) to $\gamma$ whose Liouville primitives $f_n(t) = \int_{t_0}^t c_n^*\lambda$ converge uniformly on compact subsets of the universal cover $\R$ of $S^1$ to a continuous function $f$. Let $[t_0, t_*) \subset \R$ parametrize the smooth spiral arm $\Phi(\sigma)$ with $\gamma(t_*) = 0$ and $\theta(t) \to +\infty$ as $t \to t_*^-$. Fix an interior basepoint $t_0' \in (t_0, t_*)$ with $\theta(t_0') = 1$ and any $t_1 \in (t_0', t_*)$ with $T = \theta(t_1) > 1$. Since $\gamma$ is a $C^\infty$ embedding on $(t_0, t_*)$, for sufficiently small $\delta > 0$ with $[t_0' - \delta, t_1 + \delta] \subset (t_0, t_*)$ and sufficiently small $\varepsilon > 0$, the extended smooth subarc $\gamma([t_0' - \delta, t_1 + \delta])$ admits an embedded $\varepsilon$-tubular neighborhood $\widetilde{R}_\varepsilon \cong [t_0' - \delta, t_1 + \delta] \times [-\varepsilon, \varepsilon]$. Inside $\widetilde{R}_\varepsilon$, let $R_\varepsilon \cong [t_0', t_1] \times [-\varepsilon, \varepsilon]$ be the $\varepsilon$-tube of $\Gamma_{1,T} := \gamma([t_0', t_1])$, bounded by parallel side walls $\Gamma_\varepsilon^\pm \cong [t_0', t_1] \times \{\pm\varepsilon\}$ and normal end caps $S_0 \cong \{t_0'\} \times [-\varepsilon, \varepsilon]$ and $S_1 \cong \{t_1\} \times [-\varepsilon, \varepsilon]$. By uniform convergence $c_n \to \gamma$, for all large $n$ the curve $c_n([t_0' - \delta, t_1 + \delta])$ stays inside the half-width tube $\widetilde{R}_{\varepsilon/2}$ (hence never hits $\Gamma_\varepsilon^\pm$), while $c_n(t_0' - \delta)$ and $c_n(t_1 + \delta)$ lie in the opposite exterior components of $\widetilde{R}_{\varepsilon/2} \setminus R_\varepsilon$ adjacent to $S_0$ and $S_1$, respectively. Setting
+\begin{align*}
+a_n &:= \sup\{t \in [t_0' - \delta, t_1 + \delta] : c_n(t) \in S_0\}, \\
+b_n &:= \inf\{t \in [a_n, t_1 + \delta] : c_n(t) \in S_1\},
+\end{align*}
+the open subarc $c_n((a_n, b_n))$ lies strictly in $\operatorname{int}(R_\varepsilon)$ and meets $\partial R_\varepsilon$ only at its endpoints $c_n(a_n) \in S_0$ and $c_n(b_n) \in S_1$. Let $\beta_n$ (resp.\ $\beta$) be the simple boundary arc of $\partial R_\varepsilon$ running along $S_1$ from $c_n(b_n)$ (resp.\ $\gamma(t_1)$) to $\Gamma_\varepsilon^+$, backwards along $\Gamma_\varepsilon^+$, and along $S_0$ to $c_n(a_n)$ (resp.\ $\gamma(t_0')$). Because $c_n$ is a Jordan curve, both $c_n([a_n, b_n]) * \beta_n$ and $\gamma([t_0', t_1]) * \beta$ are piecewise-smooth simple closed curves inside the topological rectangle $\overline{R_\varepsilon}$, so their interiors lie in $R_\varepsilon$. Applying Green's theorem ($d\lambda = dx \wedge dy$) to both loops and subtracting cancels the $\Gamma_\varepsilon^+$ integral identically, leaving only two end-cap segments on $S_0, S_1$ of length at most $\varepsilon$:
+\[
+\Big|\big(f_n(b_n) - f_n(a_n)\big) - \int_1^T (\Phi\circ\sigma)^*\lambda\Big|
+\le 2\,\mathrm{Area}(R_\varepsilon) + \varepsilon \sup_{p \in \overline{R_\varepsilon}} \norm{p}_2.
+\]
+For fixed $\varepsilon > 0$, since $\gamma([t_0' - \delta, t_1 + \delta])$ meets $S_0$ and $S_1$ uniquely at $\gamma(t_0')$ and $\gamma(t_1)$, uniform convergence $c_n \to \gamma$ forces $a_n \to t_0'$ and $b_n \to t_1$ as $n \to \infty$. By uniform convergence $f_n \to f$ and continuity of $f$, taking $n \to \infty$ and then $\varepsilon \to 0^+$ (using $\mathrm{Area}(R_\varepsilon) \to 0$) yields $f(t_1) - f(t_0') = \int_1^T (\Phi\circ\sigma)^*\lambda$ for every $t_1 \in (t_0', t_*)$. Letting $t_1 \to t_*^-$ forces $f(t_1) \to +\infty$, contradicting the continuity (indeed boundedness) of $f$ at $t_*$.
+
+\emph{Asymptotic determinant and coil gap.}
 Finally, differentiating $r \mapsto \det L(r)$ at $r = 0$ on $Q_0$ gives $\lim_{r \to 0^+} \frac{\det L(r)}{r} = -\frac{7}{10} \neq 0$. Moreover, for $r \in (0, \frac{1}{4})$ and any $\theta \ge 2\pi$ with $g(\theta + 2\pi) \le r \le g(\theta - 2\pi)$, the exponential growth of $e^{1/r}$ implies
 \[
 2\pi |g'(\theta)| = \frac{2\pi}{(\theta+3)(\ln(\theta+3))^2} \le 96\pi r^4 = o(r^3)
 \]
-(verified in Lean~4 by \texttt{boss2\_det\_asymptotic} and \texttt{boss2LogG\_gap\_o\_r3}). Applying Theorem~\ref{thm:boss2}~(Case~B) completes the proof.
+(verified in Lean~4 by \texttt{boss2\_\allowbreak det\_\allowbreak asymptotic} and \texttt{boss2LogG\_\allowbreak gap\_\allowbreak o\_\allowbreak r3}). Applying Theorem~\ref{thm:boss2}~(Case~B) completes the proof, yielding inscribed squares of arbitrarily small positive side length and hence infinitely many distinct Euclidean and $\ell^\infty$ side lengths (\texttt{boss2Spiral\_\allowbreak infinite\_\allowbreak eucl\_\allowbreak side\_\allowbreak lengths}, \texttt{boss2Spiral\_\allowbreak infinite\_\allowbreak side\_\allowbreak lengths}).
 \end{proof}
 
 \section{Formal Verification in Lean 4}
 
-Proposition~\ref{prop:det}, Lemma~\ref{lem:contraction}, Theorem~\ref{thm:boss1}, Theorem~\ref{thm:boss2}~(Case~B), and both parts of Corollaries~\ref{cor:boss1} and~\ref{cor:boss2}---unconditional inscribed-square existence (including infinitely many distinct side lengths for Boss~\#2, ruling out cyclic vertex permutations) as well as polynomial-shear bijectivity, Jordan/spiral embeddings, Matschke annulus ratio $> 1 + \sqrt{2}$ for \emph{every} interior center $c \in \operatorname{int}(\gamma)$, planar Lebesgue measure~$0$, infinite $p$-variation for all $p > 0$, and divergence of the Liouville $1$-form integral on Boss~\#2---are formally verified in Lean~4 with Mathlib4 (Table~\ref{tab:lean}). The Lean~4 source code (directory \texttt{toeplitz\_lean/}) is publicly available at
+Proposition~\ref{prop:det}, Lemma~\ref{lem:contraction}, Theorem~\ref{thm:boss1}, \emph{both} Cases~A and~B of Theorem~\ref{thm:boss2}, and both parts of Corollaries~\ref{cor:boss1} and~\ref{cor:boss2}---including unconditional inscribed-square existence (with infinitely many distinct Euclidean and $\ell^\infty$ side lengths for Boss~\#2), non-circular ellipse transversality ($\det L \neq 0$), polynomial-shear bijectivity, Jordan embeddings for both Boss~\#1 and the explicit closed double logarithmic spiral $\gamma_{\mathrm{B2}}$, Matschke annulus ratio $> 6.5$ at $c = 0$ and $> 1 + \sqrt{2}$ for every interior center $c \in \operatorname{int}(\gamma)$, planar Lebesgue measure~$0$, infinite $p$-variation for all $p > 0$, failure of local monotonicity at $0$ on Boss~\#2, and divergence of the Liouville $1$-form integral on Boss~\#2---are formally verified in Lean~4 with Mathlib4 (Table~\ref{tab:lean}). The Lean~4 source code (directory \texttt{toeplitz\_lean/}) is publicly available at
 \begin{center}
 \small\url{https://github.com/tatrew/Transverse-Picket-Fence-Contraction}.
 \end{center}
-Only Case~A of Theorem~\ref{thm:boss2} (and the elementary $C^\infty$/$\det J \equiv 1$ remarks for $\Phi_{\mathrm{B1}}, \Phi_{\mathrm{B2}}$) is proved purely analytically. The 5-module project builds cleanly under \texttt{lake build} with zero \texttt{sorry}, and \texttt{AuditAxioms.lean} (\texttt{\#print axioms}) confirms all 30 audited theorems use only Lean's standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+Only the elementary $C^\infty$/$\det J \equiv 1$ remarks for $\Phi_{\mathrm{B1}}, \Phi_{\mathrm{B2}}$, the nowhere-local-monotonicity argument for Boss~\#1, and the Green's-theorem approximation bridge to \cite[Theorem~1.1]{AsanoIke2024} are proved purely analytically. The 5-module project builds cleanly under \texttt{lake build} with zero \texttt{sorry}, and \texttt{AuditAxioms.lean} (\texttt{\#print axioms}) confirms all 38 audited theorems use only Lean's standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
 
 \begin{table}[ht]
 \centering
-\fontsize{6.5pt}{8pt}\selectfont
-\setlength{\tabcolsep}{3pt}
+\fontsize{5.8pt}{7.0pt}\selectfont
+\setlength{\tabcolsep}{2.5pt}
 \renewcommand{\arraystretch}{1.02}
-\caption{Summary of all 30 formally verified theorems in \texttt{toeplitz\_lean/ToeplitzPicket/}.}
+\caption{Summary of all 38 formally verified theorems in \texttt{toeplitz\_lean/ToeplitzPicket/}.}
 \label{tab:lean}
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -422,24 +697,32 @@ Module & Paper Result & Verified Lean~4 Identifier \\
  & Cor.~\ref{cor:boss1}(2): $\det L_0 = -64$ & \texttt{boss1\_det\_L0} \\
  & Cor.~\ref{cor:boss1}(2): square $\ge \frac{1}{2}$ & \texttt{corollary\_boss1\_super\_weierstrass} \\
 \addlinespace[2pt]
-\texttt{Boss2Spiral.lean} & Theorem~\ref{thm:boss2} (Case~B) & \texttt{theorem\_boss2\_spiral\_caseB} \\
- & Theorem~\ref{thm:boss2} ($\infty$ squares) & \texttt{theorem\_boss2\_infinite\_squares} \\
+\texttt{Boss2Spiral.lean} & Theorem~\ref{thm:boss2} (Case~A, ellipse) & \texttt{exists\_nondeg\_ellipse\_square\_of\_not\_similarity} \\
+ & Theorem~\ref{thm:boss2} (Case~A, step) & \texttt{theorem\_boss2\_spiral\_caseA} \\
+ & Theorem~\ref{thm:boss2} (Case~A, $\infty$ sq.) & \texttt{theorem\_boss2\_infinite\_squares\_caseA} \\
+ & Theorem~\ref{thm:boss2} (Case~B, step) & \texttt{theorem\_boss2\_spiral\_caseB} \\
+ & Theorem~\ref{thm:boss2} (Case~B, $\infty$ sq.) & \texttt{theorem\_boss2\_infinite\_squares} \\
  & Cor.~\ref{cor:boss2}(1): $\Phi_{\mathrm{B2}}$ right inv. & \texttt{boss2Phi\_rightInv} \\
  & Cor.~\ref{cor:boss2}(2): $c_1 = -\frac{7}{10}$ & \texttt{boss2\_det\_asymptotic} \\
  & Cor.~\ref{cor:boss2}(2): $\Delta(r) = o(r^3)$ & \texttt{boss2LogG\_gap\_o\_r3} \\
  & Cor.~\ref{cor:boss2}(2): $\infty$ squares & \texttt{corollary\_boss2\_log\_spiral} \\
 \addlinespace[2pt]
 \texttt{Geometry.lean} & Cor.~\ref{cor:boss1}(1): Jordan curve & \texttt{boss1Gamma\_jordan} \\
- & Cor.~\ref{cor:boss1}(1): Matschke ($c{=}0$) & \texttt{boss1Gamma\_outside\_matschke} \\
+ & Cor.~\ref{cor:boss1}(1): Matschke ($c{=}0$, $> 1{+}\sqrt{2}$) & \texttt{boss1Gamma\_outside\_matschke} \\
+ & Cor.~\ref{cor:boss1}(1): Matschke ($c{=}0$, $> 6.5$) & \texttt{boss1Gamma\_outside\_matschke\_ratio65} \\
  & Cor.~\ref{cor:boss1}(1): Matschke ($\forall c{\in}\mathrm{int}\,\gamma$) & \texttt{boss1Gamma\_outside\_matschke\_all\_centers} \\
  & Cor.~\ref{cor:boss1}(1): measure~$0$ & \texttt{boss1Gamma\_measure\_zero} \\
  & Cor.~\ref{cor:boss1}(1): $V_p(\gamma) = \infty$ ($\forall p{>}0$) & \texttt{boss1Gamma\_infinite\_p\_variation} \\
  & Cor.~\ref{cor:boss2}(1): $\Phi_{\mathrm{B2}}$ left inv. & \texttt{boss2Phi\_leftInv} \\
  & Cor.~\ref{cor:boss2}(1): spiral emb. & \texttt{boss2Spiral\_embedding} \\
- & Cor.~\ref{cor:boss2}(1): measure~$0$ & \texttt{boss2Spiral\_measure\_zero} \\
+ & Cor.~\ref{cor:boss2}(1): arm measure~$0$ & \texttt{boss2Spiral\_measure\_zero} \\
  & Cor.~\ref{cor:boss2}(1): $V_p(\Phi(\sigma)) = \infty$ & \texttt{boss2Spiral\_infinite\_p\_variation} \\
  & Cor.~\ref{cor:boss2}(1): Liouville $\int \gamma^*\lambda \to \infty$ & \texttt{boss2Spiral\_liouville\_diverges} \\
- & Cor.~\ref{cor:boss2}(2): $\infty$ side lengths & \texttt{boss2Spiral\_infinite\_side\_lengths} \\
+ & Cor.~\ref{cor:boss2}(2): $\infty$ $\ell^\infty$-side lengths & \texttt{boss2Spiral\_infinite\_side\_lengths} \\
+ & Cor.~\ref{cor:boss2}(2): $\infty$ Euclidean side lengths & \texttt{boss2Spiral\_infinite\_eucl\_side\_lengths} \\
+ & Cor.~\ref{cor:boss2}(1): double spiral Jordan & \texttt{boss2DoubleSpiral\_jordan} \\
+ & Cor.~\ref{cor:boss2}(1): double spiral measure~$0$ & \texttt{boss2DoubleSpiral\_measure\_zero} \\
+ & Cor.~\ref{cor:boss2}(1): not loc.\ mon.\ at $0$ & \texttt{boss2Spiral\_not\_locally\_monotone\_at\_zero} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -453,6 +736,11 @@ O.~Toeplitz,
 \emph{Ueber einige Aufgaben der Analysis situs},
 Verhandlungen der Schweizerischen Naturforschenden Gesellschaft \textbf{94} (1911), 197.
 
+\bibitem{Stromquist1989}
+W.~Stromquist,
+\emph{Inscribed squares and square-like quadrilaterals in closed curves},
+Mathematika \textbf{36} (1989), no.~2, 187--197.
+
 \bibitem{Matschke2010}
 B.~Matschke,
 \emph{On the square peg problem and its relatives},
@@ -462,6 +750,16 @@ preprint, \texttt{arXiv:1001.0186} (2010).
 B.~Matschke,
 \emph{A survey on the square peg problem},
 Notices Amer. Math. Soc. \textbf{61} (2014), no.~4, 346--352.
+
+\bibitem{Tao2017}
+T.~Tao,
+\emph{An integration approach to the Toeplitz square peg problem},
+Forum Math. Sigma \textbf{5} (2017), e30, 63 pp.
+
+\bibitem{GreeneLobb2021}
+J.~E.~Greene and A.~Lobb,
+\emph{The rectangular peg problem},
+Ann. of Math. (2) \textbf{194} (2021), no.~2, 509--517.
 
 \bibitem{AsanoIke2024}
 T.~Asano and Y.~Ike,

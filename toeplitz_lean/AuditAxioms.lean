@@ -13,6 +13,9 @@ import ToeplitzPicket
 #print axioms ToeplitzPicket.boss1Phi_right_inv
 #print axioms ToeplitzPicket.boss1_det_L0
 #print axioms ToeplitzPicket.corollary_boss1_super_weierstrass
+#print axioms ToeplitzPicket.exists_nondeg_ellipse_square_of_not_similarity
+#print axioms ToeplitzPicket.theorem_boss2_spiral_caseA
+#print axioms ToeplitzPicket.theorem_boss2_infinite_squares_caseA
 #print axioms ToeplitzPicket.theorem_boss2_spiral_caseB
 #print axioms ToeplitzPicket.theorem_boss2_infinite_squares
 #print axioms ToeplitzPicket.boss2_det_asymptotic
@@ -20,6 +23,7 @@ import ToeplitzPicket
 #print axioms ToeplitzPicket.corollary_boss2_log_spiral
 #print axioms ToeplitzPicket.boss1Gamma_jordan
 #print axioms ToeplitzPicket.boss1Gamma_outside_matschke
+#print axioms ToeplitzPicket.boss1Gamma_outside_matschke_ratio65
 #print axioms ToeplitzPicket.boss1Gamma_outside_matschke_all_centers
 #print axioms ToeplitzPicket.boss1Gamma_measure_zero
 #print axioms ToeplitzPicket.boss1Gamma_infinite_p_variation
@@ -30,3 +34,7 @@ import ToeplitzPicket
 #print axioms ToeplitzPicket.boss2Spiral_infinite_p_variation
 #print axioms ToeplitzPicket.boss2Spiral_liouville_diverges
 #print axioms ToeplitzPicket.boss2Spiral_infinite_side_lengths
+#print axioms ToeplitzPicket.boss2Spiral_infinite_eucl_side_lengths
+#print axioms ToeplitzPicket.boss2DoubleSpiral_jordan
+#print axioms ToeplitzPicket.boss2DoubleSpiral_measure_zero
+#print axioms ToeplitzPicket.boss2Spiral_not_locally_monotone_at_zero
