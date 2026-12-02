@@ -8,7 +8,7 @@ Companion LaTeX manuscript and complete **Lean 4 (`v4.37.0-rc1`) + Mathlib4** fo
 
 > *Inscribed Squares via Transverse Picket-Fence Contractions: Lacunary Polar Weierstrass Curves and Warped Logarithmic Spirals*
 
-- **Manuscript (PDF):** [`paper/toeplitz_picket_fence.pdf`](paper/toeplitz_picket_fence.pdf) (16 pages, with vector TikZ figures and comparison table)
+- **Manuscript (PDF):** [`paper/toeplitz_picket_fence.pdf`](paper/toeplitz_picket_fence.pdf) (14.4 pages in standard 10pt AMS/PAMS `amsart` layout, with vector TikZ figures and comparison table)
 - **LaTeX Source:** [`paper/toeplitz_picket_fence.tex`](paper/toeplitz_picket_fence.tex)
 - **Lean 4 Project:** [`toeplitz_lean/`](toeplitz_lean/) — **7,969 lines** across 5 modules, **38 audited theorems**, **0 `sorry`**, **0 custom axioms**.
 
@@ -91,3 +91,9 @@ To verify zero `sorry` and zero custom `axiom` declarations across the Lean code
 ```bash
 grep -rnE --include='*.lean' --exclude-dir='.lake' '\b(sorry|axiom)\b' toeplitz_lean/
 ```
+
+---
+
+## Declaration of AI Assistance
+
+The core mathematical ideas, geometric constructions, and overall proof strategy were conceived and directed by the author. AI coding and writing assistants were used to help write and debug the Lean 4 / Mathlib4 formalization, tighten auxiliary analytic estimates and supplementary arguments, and assist with LaTeX typesetting, literature comparison formatting, and TikZ figure generation. All 38 formal theorems are independently checked by the Lean 4 kernel (`0 sorry`, standard axioms only), and the author takes full responsibility for all mathematical claims and proofs.
